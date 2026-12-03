@@ -5,7 +5,11 @@ const game = byId('game');
 const rail = byId('rail');
 const memory = new Map();
 const invite = new URL(location.href).searchParams.get('room')?.toUpperCase().slice(0,5) ?? '';
-let page = invite ? 'multi' : 'daily';
+const checkoutReturn=new URL(location.href).searchParams.get('unlimited')==='return';
+let page=checkoutReturn?'unlimited':invite?'multi':'daily';
+let unlimited=null;
+let practice=null;
+const categoryNames={geography:'Geography',sports:'Sports','films-tv':'Films & TV',gaming:'Gaming'};
 let online = false;
 let inventory=questionInventory();
 let key = dateKey();
@@ -102,7 +106,7 @@ function summary(values,label='Round progress',cursor=values.length) {
 
 function renderRail() {
   const localPlayer = local?.players[local.turn];
-  const value = page==='daily' ? daily.balance : (page==='multi' ? (room?.balance ?? localPlayer?.balance ?? startingCash) : startingCash);
+  const value = page==='unlimited' ? practice?.balance ?? startingCash : page==='daily' ? daily.balance : (page==='multi' ? (room?.balance ?? localPlayer?.balance ?? startingCash) : startingCash);
   const change = portfolioReturn(value);
   const progress = page==='daily' ? summary(daily.trades,`${daily.index} of 5 rounds complete`) : '';
   rail.innerHTML = `<section class="rail-card balance-card"><div class="micro">${page==='multi' && localPlayer?'PORTFOLIO · '+escapeHtml(localPlayer.name):'PORTFOLIO VALUE'}</div>
@@ -171,10 +175,50 @@ function revealMarkup(result,answers) {
   ${explanation ? `<p>${explanation}</p>` : ''}</div>${answersMarkup(answers)}`;
 }
 
-function heading(question,index,timed=false) {
-  return `<div class="row"><span class="category">${question.category}</span><span class="micro">Round ${index+1} / 5</span></div>
+function heading(question,index,timed=false,continuous=false) {
+  return `<div class="row"><span class="category">${question.category}</span><span class="micro">${continuous?'Question '+(index+1):'Round '+(index+1)+' / 5'}</span></div>
     ${timed?'<div class="round-clock"><div class="round-track" aria-hidden="true"><span id="round-progress"></span></div><strong class="timer" id="round-clock" role="timer" aria-live="off">30s</strong></div>':''}
     <h2 tabindex="-1">${question.text}</h2>`;
+}
+
+function unlimitedOffer() {
+  return `<section class="paywall" aria-labelledby="unlimited-heading">
+    <h3 id="unlimited-heading">Guessmint Unlimited</h3>
+    <p>Keep playing with category packs. Pick Geography, Sports, Films &amp; TV, or Gaming.</p>
+    <div class="actions"><button class="primary" data-page="unlimited">${unlimited?.active?'Play Unlimited':'Explore Unlimited'}</button>
+      ${online&&unlimited?.enabled&&!unlimited?.active?'<button class="secondary" data-act="checkout">Unlock · £4.99 one-off</button>':''}</div>
+  </section>`;
+}
+
+function unlimitedContent() {
+  const options=Object.entries(categoryNames).map(([key,name])=>
+    `<button class="category-card" data-act="practice-start" data-category="${key}" ${unlimited?.active?'':'disabled'}>
+      <strong>${escapeHtml(name)}</strong><span>${Number(unlimited?.categories?.[key] ?? 0) || ''} questions</span></button>`
+  ).join('');
+  if (practice && unlimited?.active) {
+    const active=heading(practice.question,practice.index,!practice.result,true);
+    return active+(practice.result
+      ? revealMarkup(practice.result,practice.result.answers)+
+        '<div class="actions"><button class="primary" data-act="practice-next">Next question</button><button class="secondary" data-act="practice-menu">Change category</button></div>'
+      : activeTrade(practice.balance,'unlimited',practice.confirmation)+
+        '<div class="actions"><button class="secondary" data-act="practice-menu">Change category</button></div>');
+  }
+  const access=unlimited?.active
+    ? `<p>Pick a category to play. Practice scores stay separate from the daily leaderboard.</p>
+        <details class="recovery"><summary>Recover your purchase on another device</summary>
+        <p>Keep this recovery key somewhere safe. Anyone who has it can activate your purchase.</p>
+        <input aria-label="Your Unlimited recovery key" readonly value="${escapeHtml(unlimited.recovery ?? '')}">
+        <div class="actions"><button class="secondary" data-act="copy-recovery">Copy recovery key</button></div></details>`
+    : `<p>Play category packs whenever you like and unlock more online multiplayer matches.</p>
+      <div class="actions">${online&&unlimited?.enabled?'<button class="primary" data-act="checkout">Unlock Unlimited · £4.99 one-off</button>':'<span class="muted">Checkout is currently unavailable.</span>'}</div>
+      ${checkoutReturn?'<p>We’ll unlock your packs as soon as Stripe confirms payment.</p><div class="actions"><button class="secondary" data-act="check-payment">Check payment status</button></div>':''}
+      ${online?'<details class="recovery"><summary>Already purchased? Restore access</summary><form data-form="restore"><label for="restore-key">Recovery key</label><input id="restore-key" name="code" required maxlength="40" autocomplete="off"><div class="actions"><button class="secondary" type="submit">Restore Unlimited</button></div></form></details>':''}`;
+  return `<span class="category">CATEGORY PRACTICE</span><h2 tabindex="-1">Guessmint Unlimited</h2><div class="category-grid">${options}</div>${access}
+      <div class="actions"><button class="secondary" data-page="daily">Back to the daily</button></div>`;
+}
+
+async function getUnlimited() {
+  if (online) unlimited=await api('unlimited');
 }
 
 function dailyContent() {
@@ -192,6 +236,7 @@ function dailyContent() {
     <div class="actions"><button class="primary" data-act="share">Share portfolio</button><button class="secondary" data-page="multi">Play with friends</button></div>
     ${online && !daily.posted ? '<form data-form="post"><div class="field"><label for="leader-name">Nickname for today’s rankings</label><input id="leader-name" name="name" maxlength="18" required></div><div class="actions"><button class="secondary" type="submit">Post to world leaderboard</button></div></form>' : ''}
     ${daily.posted ? '<p class="posted">Your score is on today’s world leaderboard.</p>' : ''}
+    ${unlimitedOffer()}
     ${reviewMarkup(daily.trades)}`;
 }
 
@@ -200,7 +245,7 @@ function multiplayerHome() {
     const canResume=multiplayerAccess.resume;
     return `<div class="category">MULTIPLAYER</div><h2 tabindex="-1">Free match used</h2>
       <p>Your next free multiplayer match opens at midnight UK time.</p>
-      <div class="paywall"><h3>Guessmint Unlimited</h3><p>More online matches without the daily limit. Checkout is coming soon.</p></div>
+      ${unlimitedOffer()}
       <div class="actions">${canResume?'<button class="primary" data-act="resume">Rejoin today’s match</button>':''}
         <button class="secondary" data-page="daily">Play the daily quiz</button></div>`;
   }
@@ -273,7 +318,7 @@ function boardContent() {
 
 function render() {
   const extra = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
-  byId('edition').textContent = page==='daily' ? 'THE DAILY MARKET / '+extra : page==='multi' ? 'MULTIPLAYER MARKET' : 'THE DAILY LEADERBOARD';
+  byId('edition').textContent = page==='daily' ? 'THE DAILY MARKET / '+extra : page==='multi' ? 'MULTIPLAYER MARKET' : page==='unlimited' ? 'CATEGORY PRACTICE' : 'THE DAILY LEADERBOARD';
   byId('tagline').textContent = page==='multi' ? 'Open a market with friends and see who can build the biggest portfolio.' : 'Invest in an answer. The rarer the pick, the bigger the return.';
   byId('chart-label').textContent = page==='daily' && daily.index===5 ? 'MARKET CLOSED' : 'MARKET OPEN';
   document.querySelectorAll('nav [data-page]').forEach(button=> {
@@ -281,7 +326,7 @@ function render() {
     else button.removeAttribute('aria-current');
   });
   game.innerHTML = (opening ? '<h2 tabindex="-1">Opening the market</h2>' :
-    ({daily:dailyContent,multi:()=>room?onlineContent():local?localContent():multiplayerHome(),board:boardContent}[page])())+
+    ({daily:dailyContent,multi:()=>room?onlineContent():local?localContent():multiplayerHome(),board:boardContent,unlimited:unlimitedContent}[page])())+
     '<div class="status" id="status" role="status"></div>';
   renderRail();
   byId('question-count').textContent=inventory.competitive
@@ -298,6 +343,7 @@ function render() {
 async function navigate(next) {
   page = next;
   if (page==='multi' && online && !room) await loadMultiplayerAccess();
+  if (page==='unlimited' && online) await getUnlimited();
   if (page==='board' && online) board=await api('board').catch(()=>({leaders:[],total:0,you:null}));
   render();
   focusGame();
@@ -346,6 +392,14 @@ async function transact(pass) {
 }
 
 async function submitTrade(data) {
+  if (page==='unlimited' && practice?.deadline) {
+    practice=await api('unlimited/practice/trade',{...data,index:practice.index});
+    offset=practice.serverNow-Date.now();
+    if (practice.retry) { showRetry(); return; }
+    render();
+    focusGame(practice.confirmation?'#confirmation-title':practice.result?'.trade-quote':'h2');
+    return;
+  }
   if (page==='multi' && room) {
     const next=await api('room/trade?code='+room.code,{...data,index:room.index});
     receiveRoom(next);
@@ -470,7 +524,8 @@ game.addEventListener('submit',event=>{
   const values = Object.fromEntries(new FormData(form));
   void doing(async ()=>{
     switch (form.dataset.form) {
-      case 'daily': case 'online': await transact(false); break;
+      case 'daily': case 'online': case 'unlimited': await transact(false); break;
+      case 'restore': await api('unlimited/restore',{code:values.code}); await getUnlimited(); render(); focusGame(); break;
       case 'create': case 'join': {
         const action = form.dataset.form;
         const code = values.code?.toUpperCase().trim();
@@ -494,11 +549,29 @@ game.addEventListener('submit',event=>{
 document.addEventListener('click',event=>{
   const button = event.target.closest('button');
   if (!button) return;
-  if (button.dataset.page) { if (!busy) void navigate(button.dataset.page); return; }
+  if (button.dataset.page) { if (!busy) void doing(()=>navigate(button.dataset.page)); return; }
   if (!button.dataset.act) return;
   void doing(async ()=>{
     switch(button.dataset.act) {
       case 'pass': await transact(true); break;
+      case 'checkout': {
+        const attempt=await api('unlimited/checkout',{});
+        const url=new URL(attempt.url);
+        if (url.protocol!=='https:' || url.hostname!=='buy.stripe.com') throw new Error('Could not reach checkout.');
+        location.assign(url.href);
+        break;
+      }
+      case 'check-payment': await getUnlimited(); render(); focusGame(); break;
+      case 'copy-recovery': await navigator.clipboard.writeText(unlimited.recovery); note('Recovery key copied.'); break;
+      case 'practice-start':
+        practice=await api('unlimited/practice/start',{category:button.dataset.category});
+        offset=practice.serverNow-Date.now();
+        render(); focusGame(); break;
+      case 'practice-next':
+        practice=await api('unlimited/practice/next',{index:practice.index});
+        offset=practice.serverNow-Date.now();
+        render(); focusGame(); break;
+      case 'practice-menu': practice=null; render(); focusGame(); break;
       case 'confirm': await submitTrade({choice:Number(button.dataset.choice)}); break;
       case 'open-daily': await openDaily(); break;
       case 'next': dailyReveal=null; render(); focusGame(); break;
@@ -542,8 +615,8 @@ function tick() {
   }
   const roundClock = byId('round-clock');
   if (!roundClock) return;
-  const deadline=page==='daily' ? daily.deadline : (room?.deadline ?? local?.deadline);
-  const clockOffset = page==='daily' ? dailyOffset : (room ? offset : 0);
+  const deadline=page==='unlimited' ? practice?.deadline : page==='daily' ? daily.deadline : (room?.deadline ?? local?.deadline);
+  const clockOffset = page==='daily' ? dailyOffset : page==='unlimited' ? offset : (room ? offset : 0);
   const remaining = Math.max(0,deadline-Date.now()-clockOffset);
   const seconds = Math.ceil(remaining/1000);
   roundClock.textContent=seconds+'s';
@@ -551,7 +624,7 @@ function tick() {
   const progress=byId('round-progress');
   progress.style.transform=`scaleX(${Math.min(1,remaining/roundTime)})`;
   progress.classList.toggle('urgent',seconds<6);
-  if (!remaining && !busy && (page==='daily' || (local && !room))) {
+  if (!remaining && !busy && (page==='daily' || page==='unlimited' || (local && !room))) {
     void doing(()=>submitTrade({timeout:true}));
   }
 }
@@ -694,6 +767,7 @@ async function start() {
       if (online) {
         await loadMultiplayerAccess();
         daily = await api('daily');
+        await getUnlimited().catch(()=>{});
         key = daily.key;
         dailyOffset = daily.serverNow-Date.now();
         const savedRoom = read('rallybell:last-room',null);
