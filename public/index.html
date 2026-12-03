@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11151a">
+<meta name="description" content="Guessmint is a daily general knowledge game. Invest in answers, find rare picks and compete with friends.">
+<title>Guessmint | Daily Trivia Game</title>
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="game.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap top-inner">
+<a href="./" class="brand" aria-label="Guessmint home"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>guess<span>mint.</span></a>
+<nav aria-label="Game modes"><button data-page="daily" aria-current="page">Daily</button><button data-page="multi">Multiplayer</button><button data-page="board">Rankings</button></nav>
+<button id="help" class="help" type="button" aria-haspopup="dialog"><span aria-hidden="true">?</span><span class="help-label"> How to play</span></button>
+</div></header>
+<main class="wrap">
+<section class="hero">
+<div class="hero-content"><div class="eyebrow" id="edition">THE DAILY MARKET</div><h1 id="title">RARE PICKS.<br><em>BIG RETURNS.</em></h1><p id="tagline">Invest in an answer. The rarer the pick, the bigger the return.</p></div>
+<div class="visual" aria-hidden="true"><canvas id="market-chart"></canvas><span class="open-label" id="chart-label">MARKET OPEN</span></div>
+</section>
+<div class="desk">
+<section id="game" class="game" aria-label="Game"></section>
+<aside id="rail" class="rail" aria-label="Portfolio and returns"></aside>
+</div>
+</main>
+<footer class="wrap footer"><span>GUESSMINT.</span><span id="question-count"></span></footer>
+<dialog id="rules" aria-labelledby="rules-title">
+<form method="dialog"><button class="close" type="submit" aria-label="Close instructions">×</button></form>
+<div class="eyebrow">THE RULES</div><h2 id="rules-title">How to play</h2>
+<ol>
+<li>Start with $1,000 in simulated cash. Each market has five general-knowledge prompts. You have 30 seconds from the moment each question appears.</li>
+<li>A correct answer automatically invests $100. You can sit out and keep your balance.</li>
+<li>A correct answer returns your stake plus a profit. Familiar picks earn 10%. Rare answers can earn up to 300%. You see the tier and return once your answer is settled.</li>
+<li>Finish with the biggest portfolio. Play the same daily questions as everyone else, or start a separate room with friends.</li>
+</ol>
+<p>A close spelling can open a “Did you mean?” prompt. Confirm a suggestion or keep your answer. A suggestion only counts once you confirm it. Wrong guesses are free. Try as many answers as you like before the clock runs out. Timeouts leave your portfolio unchanged. Rarity starts with an estimate. When there are enough past results, it uses how often players picked each answer. Returns stay fixed for the same daily challenge or room.</p>
+</dialog>
+<noscript><p class="wrap">Enable JavaScript to play Guessmint.</p></noscript>
+</body>
+</html>

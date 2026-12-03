@@ -1,0 +1,731 @@
+import { answerChoices, dailyDeck, dateKey, midnight, orderAmount, publicPrompt, questionInventory, rank, resolveSubmission, roundTime, shuffled, startingCash, tiers, localPool } from './market.js';
+
+const byId = id => document.getElementById(id);
+const game = byId('game');
+const rail = byId('rail');
+const memory = new Map();
+const invite = new URL(location.href).searchParams.get('room')?.toUpperCase().slice(0,5) ?? '';
+let page = invite ? 'multi' : 'daily';
+let online = false;
+let inventory=questionInventory();
+let key = dateKey();
+let daily = readDaily();
+let room = null;
+let multiplayerAccess=null;
+let local = null;
+let board={leaders:[],total:0,you:null};
+let dailyReveal = null;
+let busy = false;
+let offset = 0;
+let dailyOffset = 0;
+let quoteChart = null;
+let opening = true;
+const browserToken = read('rallybell:v1:token',null) ?? globalThis.crypto.randomUUID?.() ??
+  '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,n => (Number(n) ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> Number(n) / 4).toString(16));
+write('rallybell:v1:token',browserToken);
+
+function read(storageKey,fallback) {
+  try { return JSON.parse(localStorage.getItem(storageKey)) ?? memory.get(storageKey) ?? fallback; }
+  catch { return memory.get(storageKey) ?? fallback; }
+}
+
+function write(storageKey,value) {
+  memory.set(storageKey,value);
+  try { localStorage.setItem(storageKey,JSON.stringify(value)); } catch {}
+}
+
+function readDaily() {
+  const saved = read('rallybell:v1:daily:'+key,{balance:startingCash,trades:[]});
+  return {...saved,key,index:saved.trades.length, question:saved.deadline ? dailyQuestion(saved.trades.length) : null};
+}
+
+function offlineDeck() {
+  return read('rallybell:v1:deck:'+key,null) ?? dailyDeck(key);
+}
+
+function dailyQuestion(index) {
+  const id = offlineDeck()[index];
+  return id ? publicPrompt(id) : null;
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g,c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function api(path,body) {
+  const response = await fetch('/api/'+path,{method:body?'POST':'GET',cache:'no-store',
+    headers:{'x-backit-token':browserToken,...(body ? {'content-type':'application/json'} : {})},
+    body:body ? JSON.stringify(body) : undefined});
+  const data = await response.json();
+  if (!response.ok) {
+    const failure=new Error(data.error ?? 'Could not reach the market.');
+    failure.status=response.status;
+    throw failure;
+  }
+  return data;
+}
+
+function rvalue(value) {
+  return (value > 0 ? '+' : '')+String(value).replace('-', '−');
+}
+
+function focusGame(target='h2') {
+  game.querySelector(target)?.focus();
+}
+
+function note(message) {
+  byId('status').textContent = message;
+}
+
+function showRetry() {
+  if (!byId('answer')) render();
+  const input=byId('answer');
+  if (!input) return;
+  input.value='';
+  input.setAttribute('aria-invalid','true');
+  input.focus();
+  note('Incorrect. Enter another answer before time runs out.');
+}
+
+const usd = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+function cash(value) { return usd.format(value); }
+function cashChange(value) { return (value<0?'−':value>0?'+':'')+cash(Math.abs(value)); }
+function portfolioReturn(value) { return Math.round((value-startingCash)*1000/startingCash)/10; }
+
+function summary(values,label='Round progress',cursor=values.length) {
+  const marks = Array.from({length:5},(_,i)=> {
+    const kind = values[i]?.kind;
+    return `<span class="${kind ?? (i===cursor?'here':'')}"></span>`;
+  }).join('');
+  return `<div class="segments" role="img" aria-label="${label}">${marks}</div>`;
+}
+
+function renderRail() {
+  const localPlayer = local?.players[local.turn];
+  const value = page==='daily' ? daily.balance : (page==='multi' ? (room?.balance ?? localPlayer?.balance ?? startingCash) : startingCash);
+  const change = portfolioReturn(value);
+  const progress = page==='daily' ? summary(daily.trades,`${daily.index} of 5 rounds complete`) : '';
+  rail.innerHTML = `<section class="rail-card balance-card"><div class="micro">${page==='multi' && localPlayer?'PORTFOLIO · '+escapeHtml(localPlayer.name):'PORTFOLIO VALUE'}</div>
+    <div class="row portfolio"><div><b>${cash(value)}</b></div><strong class="change ${change<0?'negative':''}">${rvalue(change)}%</strong></div>
+    ${progress}${page==='daily' ? '<p class="day-reset">Next market in <strong class="timer" id="daily-clock">—</strong></p>' : ''}</section>
+    <section class="rail-card watch-card"><div class="micro">ANSWER RETURNS</div><div class="watches">${tiers.map(tier=>`<div class="watch"><span>${tier.label}</span><b>+${tier.gain}%</b></div>`).join('')}</div></section>`;
+}
+
+function renderRanking(rows,limit=12) {
+  return `<ol class="podium">${rows.slice(0,limit).map(entry=>`<li class="${entry.you?'you':''}"><span>#${entry.place}</span><strong>${escapeHtml(entry.name)}${entry.you?' (you)':''}</strong><span>${cash(entry.balance)}</span></li>`).join('')}</ol>`;
+}
+
+function tradeForm(balance,kind) {
+  return `<form id="trade" data-form="${kind}" class="trade-fields">
+    <div class="field"><label for="answer">Your answer</label><input id="answer" name="answer" placeholder="Type any correct answer" maxlength="90" autocomplete="off" aria-describedby="status" required></div>
+    <div class="order-ticket"><span>Automatic investment</span><strong>${cash(orderAmount(balance))}</strong></div>
+    <div class="actions"><button class="primary" type="submit">Check answer</button><button class="secondary" type="button" data-act="pass">Sit out</button></div>
+  </form>`;
+}
+
+function confirmationMarkup(confirmation) {
+  return `<section class="confirmation" aria-labelledby="confirmation-title">
+    <h3 id="confirmation-title" tabindex="-1">Did you mean…?</h3>
+    <p>You entered <strong>${escapeHtml(confirmation.answer)}</strong>. Confirm a spelling before it’s scored.</p>
+    <div class="actions">${confirmation.options.map((answer,index)=>
+      `<button class="primary" type="button" data-act="confirm" data-choice="${index}">${escapeHtml(answer)}</button>`
+    ).join('')}<button class="secondary" type="button" data-act="confirm" data-choice="-1">Try another answer</button></div>
+  </section>`;
+}
+
+function activeTrade(balance,kind,confirmation) {
+  return confirmation ? confirmationMarkup(confirmation) : tradeForm(balance,kind);
+}
+
+function answersMarkup(answers,expanded=true) {
+  const isOpen=answers.some(entry=>entry.examples);
+  const total=answers.reduce((sum,entry)=>sum+entry.answers.length,0);
+  return `<details class="examples" ${expanded&&total<=20?'open':''}><summary>${isOpen?'Example answers and returns':'All '+total+' correct answers and returns'}</summary><ul>${answers.map(entry=>`<li><strong>${entry.label} +${entry.gain}%</strong> · ${escapeHtml(entry.answers.join(', '))}</li>`).join('')}</ul></details>`;
+}
+
+function reviewMarkup(rounds) {
+  return `<section class="review" aria-label="Round review"><h3>Review the answers</h3>${rounds.map((round,index)=>
+    `<div class="review-round"><p>${index+1}. ${escapeHtml(round.question?.text ?? 'Round '+(index+1))}</p>${answersMarkup(round.answers,false)}</div>`
+  ).join('')}</section>`;
+}
+
+function quoteMarkup(result) {
+  const gain=result.kind==='hit' ? result.gain : (result.kind==='miss' ? -100 : 0);
+  const tier=result.kind==='hit' ? tiers.findIndex(item=>item.gain===gain) : -1;
+  const settle=tier>=0 && !reduceMotion.matches;
+  return `<section class="trade-quote ${gain<0?'quote-loss':''}" aria-label="Rarity and return" tabindex="-1">
+    <div class="quote-meta"><span>MARKET REVEAL</span><strong class="quote-meter">${settle?'Calculating…':rvalue(gain)+'%'}</strong></div>
+    <canvas id="quote-chart" data-gain="${gain}" data-tier="${tier}" aria-hidden="true"></canvas>
+    <div class="quote-caption" aria-hidden="true"><span>Opening bell</span><span>Closing price</span></div>
+  </section>`;
+}
+
+function revealMarkup(result,answers) {
+  const headline = result.kind==='hit' ? result.label+' · '+escapeHtml(result.matched) :
+    ({miss:'Incorrect answer',timeout:'Time’s up',pass:'You sat out'}[result.kind]);
+  const explanation = result.kind==='hit'
+    ? (result.corrected ? 'Spelling corrected. ' : '') + '+'+result.gain+'% on your investment.'+
+      (result.sample ? ' '+result.previousPicks+' of '+result.sample+' past correct picks chose this answer.' : '')
+    : ({miss:'That answer doesn’t fit this prompt.',timeout:'Time ran out before you found a correct answer. Your balance stays the same.'}[result.kind] ?? '');
+  return `${quoteMarkup(result)}<div class="feedback quote-result ${result.kind}" tabindex="-1"><div class="row"><strong>${headline}</strong><strong class="feedback-delta">${cashChange(result.delta)}</strong></div>
+  ${explanation ? `<p>${explanation}</p>` : ''}</div>${answersMarkup(answers)}`;
+}
+
+function heading(question,index,timed=false) {
+  return `<div class="row"><span class="category">${question.category}</span><span class="micro">Round ${index+1} / 5</span></div>
+    ${timed?'<div class="round-clock"><div class="round-track" aria-hidden="true"><span id="round-progress"></span></div><strong class="timer" id="round-clock" role="timer" aria-live="off">30s</strong></div>':''}
+    <h2 tabindex="-1">${question.text}</h2>`;
+}
+
+function dailyContent() {
+  if (dailyReveal) return heading(dailyReveal.question,dailyReveal.index)+
+    revealMarkup(dailyReveal.result,dailyReveal.result.answers)+
+    `<div class="actions"><button class="primary" data-act="next">${daily.index===5?'See results':'Next round'}</button></div>`;
+  if (!online && !offlineDeck().length && !daily.trades.length) return '<h2 tabindex="-1">The market is offline</h2><p>Refresh to try the daily again, or play a local round with friends.</p><div class="actions"><button class="secondary" data-page="multi">Pass-and-play</button></div>';
+  if (daily.question) return heading(daily.question,daily.index,true)+activeTrade(daily.balance,'daily',daily.confirmation);
+  if (daily.index<5) return `<span class="category">ROUND ${daily.index+1} / 5</span><h2 tabindex="-1">${daily.index ? 'Ready for the next prompt?' : 'The opening bell'}</h2>
+    <p>You have 30 seconds and unlimited guesses. A correct answer automatically invests ${cash(orderAmount(daily.balance))}.</p>
+    <div class="actions"><button class="primary" data-act="open-daily">${daily.index ? 'Start round '+(daily.index+1) : 'Start daily challenge'}</button></div>`;
+  const wins = daily.trades.filter(result=>result.kind==='hit').length;
+  return `<div class="category">CLOSING BELL</div><h2 tabindex="-1">Daily market closed</h2><div class="result-score">${cash(daily.balance)}</div>
+    <p class="return-line">${rvalue(portfolioReturn(daily.balance))}% return · ${wins}/5 correct</p>
+    <div class="actions"><button class="primary" data-act="share">Share portfolio</button><button class="secondary" data-page="multi">Play with friends</button></div>
+    ${online && !daily.posted ? '<form data-form="post"><div class="field"><label for="leader-name">Nickname for today’s rankings</label><input id="leader-name" name="name" maxlength="18" required></div><div class="actions"><button class="secondary" type="submit">Post to world leaderboard</button></div></form>' : ''}
+    ${daily.posted ? '<p class="posted">Your score is on today’s world leaderboard.</p>' : ''}
+    ${reviewMarkup(daily.trades)}`;
+}
+
+function multiplayerHome() {
+  if (online && multiplayerAccess && !multiplayerAccess.available) {
+    const canResume=multiplayerAccess.resume;
+    return `<div class="category">MULTIPLAYER</div><h2 tabindex="-1">Free match used</h2>
+      <p>Your next free multiplayer match opens at midnight UK time.</p>
+      <div class="paywall"><h3>Guessmint Unlimited</h3><p>More online matches without the daily limit. Checkout is coming soon.</p></div>
+      <div class="actions">${canResume?'<button class="primary" data-act="resume">Rejoin today’s match</button>':''}
+        <button class="secondary" data-page="daily">Play the daily quiz</button></div>`;
+  }
+  return `<div class="category">GROUP GAME</div><h2 tabindex="-1">Open a room</h2>
+    <p>Five rounds. Biggest portfolio wins. ${online ? 'One free online match a day.' : 'Share this device to play.'}</p>
+    ${online ? `<div class="room-options"><form class="group-block" data-form="create"><h3>Host a game</h3><div class="field"><label for="host-name">Your nickname</label><input id="host-name" name="name" maxlength="18" required></div><div class="actions"><button class="primary">Create room</button></div></form>
+    <form class="group-block" data-form="join"><h3>Join friends</h3><div class="field"><label for="join-code">Room code</label><input id="join-code" name="code" value="${escapeHtml(invite)}" maxlength="5" required></div><div class="field"><label for="join-name">Your nickname</label><input id="join-name" name="name" maxlength="18" required></div><div class="actions"><button class="secondary">Join room</button></div></form></div>`
+    : '<p>Online rooms need a hosted game. Use pass-and-play to compete on this device.</p>'}
+    <form data-form="local"><div class="field"><label for="local-names">Pass-and-play nicknames</label><input id="local-names" name="names" placeholder="e.g. Sam, Charlie, Alex" maxlength="140" required></div><div class="actions"><button class="${online?'secondary':'primary'}">Start pass-and-play</button></div></form>`;
+}
+
+function onlineContent() {
+  if (room.phase==='lobby') return `<div class="category">WAITING ROOM</div><h2 tabindex="-1">Invite your friends</h2>
+    <div class="room-code">${room.code}</div><p><span id="members">${room.members}</span>/12 players · At least two to start</p>${renderRanking(room.board)}
+    <div class="actions"><button class="secondary" data-act="invite">Copy invite</button>
+      ${room.host ? '<button class="primary" id="start-room" data-act="start">Start market</button>' : '<p>Waiting for the host to start.</p>'}
+      <button class="secondary" data-act="leave">Leave room</button></div>`;
+  if (room.phase==='done') return ending(room.board,room.review);
+  const active = heading(room.question,room.index,room.phase==='play');
+  if (room.phase==='reveal') return active+revealMarkup(room.trade,room.answers)+renderRanking(room.board,5);
+  const status = `<p class="label-count"><span id="room-ready">${room.ready}</span>/${room.members} players locked in</p>`;
+  return active+(room.locked ? '<p>Your investment is locked. Waiting for the market to settle.</p>' : activeTrade(room.balance,'online',room.confirmation))+status;
+}
+
+function localContent() {
+  if (local.round===5) return ending(rank(local.players),local.deck.map(id=>({question:publicPrompt(id),answers:answerChoices(id)})));
+  const question = publicPrompt(local.deck[local.round]);
+  if (local.phase==='reveal') return heading(question,local.round)+
+    `<p>All investments settled. Here’s the leaderboard after round ${local.round+1}.</p>`+renderRanking(rank(local.players))+
+    localRoundMarkup()+answersMarkup(answerChoices(local.deck[local.round]))+
+    `    <div class="actions"><button class="primary" data-act="local-next">${local.round===4?'See winner':'Next round'}</button></div>`;
+  const name = escapeHtml(local.players[local.turn].name);
+  if (local.phase==='handoff') return `<div class="category">ROUND ${local.round+1} / 5</div><h2 tabindex="-1">Pass to ${name}</h2><p>Keep your answer and investment to yourself until everyone has played.</p>
+    <div class="actions"><button class="primary" data-act="local-ready">I’m ready</button></div>`;
+  return heading(question,local.round,true)+`<p>${name}’s investment</p>`+activeTrade(local.players[local.turn].balance,'local',local.confirmation);
+}
+
+function localRoundMarkup() {
+  const relevant = [...local.players].sort((left,right)=>
+    (right.trade.gain ?? 0)-(left.trade.gain ?? 0) || right.trade.delta-left.trade.delta
+  );
+  return quoteMarkup(relevant[0].trade)+`<ul class="round-trades">${local.players.map(({name,trade})=>
+    `<li><span>${escapeHtml(name)} · ${trade.kind==='hit' ? escapeHtml(trade.matched)+(trade.corrected?' (spelling corrected)':'') :
+    ({miss:'Incorrect',pass:'Sat out',timeout:'Time expired'}[trade.kind])}</span><strong>${cashChange(trade.delta)}</strong></li>`
+  ).join('')}</ul>`;
+}
+
+function ending(rows,review) {
+  const tied = rows.filter(entry=>entry.place===1);
+  const winner = tied.map(entry=>escapeHtml(entry.name)).join(' &amp; ');
+  return `<div class="category">FINAL STANDINGS</div><h2 tabindex="-1">${winner} ${tied.length>1?'tie for first':'wins the market'}</h2>
+    <p>Closing portfolio · ${cash(tied[0].balance)}</p>${renderRanking(rows)}
+    
+    <div class="actions"><button data-act="leave" class="primary">Back to multiplayer</button></div>${reviewMarkup(review ?? [])}`;
+}
+
+function boardContent() {
+  const best=read('rallybell:v1:best',null);
+  if (!online) {
+    const local=best ? renderRanking([{...best,name:'Your device best',place:1}]) : '';
+    return `<span class="category">DAILY RANKINGS</span><h2 tabindex="-1">World leaderboard</h2>${local}<p>Shared rankings are unavailable in this preview.</p>`;
+  }
+  const rows=board.leaders.length ? renderRanking(board.leaders,50) : '<p>No scores posted yet today.</p>';
+  const rankMessage=board.you
+    ? `<p class="posted">Your world rank today is #${board.you.place} of ${board.total}.</p>`
+    : '<p>Finish the daily and post your score to get ranked.</p>';
+  return `<span class="category">DAILY RANKINGS</span><h2 tabindex="-1">World leaderboard</h2>${rankMessage}${rows}
+    <div class="actions"><button class="secondary" data-page="daily">Daily challenge</button></div>`;
+}
+
+function render() {
+  const extra = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
+  byId('edition').textContent = page==='daily' ? 'THE DAILY MARKET / '+extra : page==='multi' ? 'MULTIPLAYER MARKET' : 'THE DAILY LEADERBOARD';
+  byId('tagline').textContent = page==='multi' ? 'Open a market with friends and see who can build the biggest portfolio.' : 'Invest in an answer. The rarer the pick, the bigger the return.';
+  byId('chart-label').textContent = page==='daily' && daily.index===5 ? 'MARKET CLOSED' : 'MARKET OPEN';
+  document.querySelectorAll('nav [data-page]').forEach(button=> {
+    if(button.dataset.page===page) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
+  game.innerHTML = (opening ? '<h2 tabindex="-1">Opening the market</h2>' :
+    ({daily:dailyContent,multi:()=>room?onlineContent():local?localContent():multiplayerHome(),board:boardContent}[page])())+
+    '<div class="status" id="status" role="status"></div>';
+  renderRail();
+  byId('question-count').textContent=inventory.competitive
+    ? `${inventory.competitive} daily and online prompts · ${inventory.local} pass-and-play prompts`
+    : '';
+  const chart=byId('quote-chart');
+  quoteChart=chart ? {chart,start:performance.now(),gain:Number(chart.dataset.gain),tier:Number(chart.dataset.tier)} : null;
+  const settling=!!quoteChart && quoteChart.tier>=0 && !reduceMotion.matches;
+  game.classList.toggle('is-settling',settling);
+  rail.classList.toggle('is-settling',settling);
+  tick();
+}
+
+async function navigate(next) {
+  page = next;
+  if (page==='multi' && online && !room) await loadMultiplayerAccess();
+  if (page==='board' && online) board=await api('board').catch(()=>({leaders:[],total:0,you:null}));
+  render();
+  focusGame();
+}
+
+async function loadMultiplayerAccess() {
+  multiplayerAccess=await api('multiplayer');
+  if (multiplayerAccess.room && !multiplayerAccess.available && !room) {
+    multiplayerAccess.resume=await api('room/state?code='+multiplayerAccess.room)
+      .then(state=>state.phase!=='done').catch(()=>false);
+  }
+}
+
+function flashChart(value) {
+  chartMove = Math.max(-.19,Math.min(.19,value/1600));
+  chartTime = performance.now();
+  const balance = rail.querySelector('.portfolio b');
+  balance?.classList.add('flash');
+}
+
+async function openDaily() {
+  if (daily.deadline || daily.index>=5) return;
+  if (online) {
+    daily = await api('daily/open',{key,index:daily.index});
+    dailyOffset = daily.serverNow-Date.now();
+  } else {
+    write('rallybell:v1:deck:'+key,offlineDeck());
+    daily.deadline = Date.now()+roundTime;
+    daily.question = dailyQuestion(daily.index);
+    write('rallybell:v1:daily:'+key,daily);
+  }
+  render();
+  focusGame();
+}
+
+async function transact(pass) {
+  const form=byId('trade');
+  if (!form) return;
+  const answer=form.elements.answer.value.trim();
+  if (!pass && !answer) {
+    form.elements.answer.focus();
+    note('Type an answer or sit this round out.');
+    return;
+  }
+  await submitTrade({answer,pass});
+}
+
+async function submitTrade(data) {
+  if (page==='multi' && room) {
+    const next=await api('room/trade?code='+room.code,{...data,index:room.index});
+    receiveRoom(next);
+    if (next.retry) showRetry();
+    return;
+  }
+  const now=Date.now();
+  if (page==='multi' && local?.phase==='play') {
+    const player=local.players[local.turn];
+    const submission=resolveSubmission(local.deck[local.round],player.balance,local.deadline,local.confirmation,data,now);
+    if (!submission) return;
+    local.confirmation=submission.confirmation ?? null;
+    if (submission.retry) { showRetry(); return; }
+    if (submission.result) {
+      player.trade=submission.result;
+      local.played++;
+      if (local.played===local.players.length) {
+        for (const participant of local.players) participant.balance=participant.trade.balance;
+        local.phase='reveal';
+      } else { local.turn=(local.turn+1)%local.players.length; local.phase='handoff'; }
+      local.deadline=null;
+    }
+    render();
+    focusGame(local.confirmation?'#confirmation-title':'h2');
+    return;
+  }
+  if (page!=='daily' || !daily.deadline || !daily.question) return;
+  const index=daily.index;
+  const question=daily.question;
+  if (online) {
+    daily=await api('daily/trade',{...data,index,key});
+    dailyOffset=daily.serverNow-Date.now();
+    if (daily.retry) { showRetry(); return; }
+  } else {
+    const id=offlineDeck()[index];
+    const submission=resolveSubmission(id,daily.balance,daily.deadline,daily.confirmation,data,now);
+    if (!submission) return;
+    daily.confirmation=submission.confirmation ?? null;
+    if (submission.retry) {
+      write('rallybell:v1:daily:'+key,daily);
+      showRetry();
+      return;
+    }
+    if (submission.result) {
+      daily.trades.push({...submission.result,question,answers:answerChoices(id)});
+      daily.balance=submission.result.balance;
+      daily.index++;
+      daily.question=null;
+      daily.deadline=null;
+    }
+    write('rallybell:v1:daily:'+key,daily);
+  }
+  if (daily.confirmation) {
+    render();
+    focusGame('#confirmation-title');
+    return;
+  }
+  const result=daily.trades[index];
+  if (!result) return;
+  if (daily.index===5 && daily.balance>(read('rallybell:v1:best',null)?.balance ?? -1)) {
+    write('rallybell:v1:best',{balance:daily.balance});
+  }
+  dailyReveal={result,question,index};
+  render();
+  flashChart(result.delta);
+  focusGame(game.classList.contains('is-settling')?'.trade-quote':'.feedback');
+}
+
+function receiveRoom(next) {
+  if (room?.code && next.code!==room.code) return;
+  const previous = room;
+  room = next;
+  offset = next.serverNow - Date.now();
+  const signature = value => value && [value.phase,value.index,value.locked,value.balance,value.members,value.confirmation?.until].join(',');
+  if (page !== 'multi') return;
+  if (signature(previous)!==signature(next)) {
+    render();
+    if (next.phase==='reveal') flashChart(next.trade.delta);
+    if (next.confirmation) focusGame('#confirmation-title');
+  } else {
+    const ready = byId('room-ready');
+    if (ready) ready.textContent=next.ready;
+  }
+}
+
+async function share(message,url) {
+  const content = message+(url?'\n'+url:'');
+  if (navigator.share && url) {
+    try { await navigator.share({text:message,url}); return; }
+    catch (e) { if (e.name==='AbortError') return; }
+  }
+  try {
+    await navigator.clipboard.writeText(content);
+    byId('status').style.color='var(--green)';
+    note('Copied. Send it to your friends.');
+  } catch {
+    game.querySelector('.share-text')?.remove();
+    const field = document.createElement('textarea');
+    field.className='share-text'; field.readOnly=true; field.value=content;
+    field.setAttribute('aria-label','Text to copy');
+    byId('status').after(field); field.select();
+  }
+}
+
+async function doing(work) {
+  if (busy) return;
+  busy = true;
+  try { await work(); }
+  catch (failure) {
+    if (failure.status===402 && page==='multi' && !room) {
+      await loadMultiplayerAccess().catch(()=>{});
+      render();
+    }
+    note(failure.message);
+  }
+  finally { busy = false; }
+}
+
+game.addEventListener('submit',event=>{
+  event.preventDefault();
+  const form = event.target;
+  const values = Object.fromEntries(new FormData(form));
+  void doing(async ()=>{
+    switch (form.dataset.form) {
+      case 'daily': case 'online': await transact(false); break;
+      case 'create': case 'join': {
+        const action = form.dataset.form;
+        const code = values.code?.toUpperCase().trim();
+        receiveRoom(await api('room/'+action+(code?'?code='+encodeURIComponent(code):''),{name:values.name}));
+        write('rallybell:last-room',room.code);
+        focusGame();
+        break;
+      }
+      case 'local': {
+        if (form.id==='trade') { await transact(false); break; }
+        const names = values.names.split(',').map(name=>name.trim()).filter(Boolean);
+        if (names.length<2 || names.length>8 || names.some(name=>name.length>18) || new Set(names.map(name=>name.toLowerCase())).size!==names.length) throw new Error('Enter 2–8 different nicknames, separated by commas. Each can be up to 18 characters.');
+        local={deck:shuffled('local/'+Date.now(), localPool).slice(0,5),players:names.map(name=>({name,balance:startingCash})),turn:0,round:0,played:0,phase:'handoff'};
+        render(); focusGame(); break;
+      }
+      case 'post': daily = await api('daily/post',{key,name:values.name}); render(); break;
+    }
+  });
+});
+
+document.addEventListener('click',event=>{
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.page) { if (!busy) void navigate(button.dataset.page); return; }
+  if (!button.dataset.act) return;
+  void doing(async ()=>{
+    switch(button.dataset.act) {
+      case 'pass': await transact(true); break;
+      case 'confirm': await submitTrade({choice:Number(button.dataset.choice)}); break;
+      case 'open-daily': await openDaily(); break;
+      case 'next': dailyReveal=null; render(); focusGame(); break;
+      case 'invite': {
+        const link = new URL('./',location.href);
+        link.searchParams.set('room',room.code);
+        await share('Join my Guessmint room · '+room.code,link.href);
+        break;
+      }
+      case 'share': {
+        const squares = daily.trades.map(trade=>({hit:'🟩',miss:'🟥',pass:'⬜',timeout:'⬜'}[trade.kind])).join('');
+        await share(`Guessmint · ${key}\n${cash(daily.balance)} (${rvalue(portfolioReturn(daily.balance))}%) ${squares}\nBeat my portfolio.`,
+          online ? new URL('./',location.href).href : '');
+        break;
+      }
+      case 'start': receiveRoom(await api('room/start?code='+room.code,{})); focusGame(); break;
+      case 'leave':
+        room=null; local=null;
+        write('rallybell:last-room',null);
+        if (online) await loadMultiplayerAccess();
+        render(); focusGame(); break;
+      case 'resume':
+        receiveRoom(await api('room/state?code='+multiplayerAccess.room));
+        write('rallybell:last-room',room.code);
+        focusGame(); break;
+      case 'local-ready': local.phase='play'; local.deadline=Date.now()+roundTime; render(); focusGame('#answer'); break;
+      case 'local-next': local.round++; local.turn=local.round%local.players.length; local.played=0; local.phase='handoff'; render(); focusGame(); break;
+    }
+  });
+});
+game.addEventListener('input',event=>{
+  if (event.target.id==='answer') event.target.removeAttribute('aria-invalid');
+});
+byId('help').addEventListener('click',()=>byId('rules').showModal());
+
+function tick() {
+  const dailyClock = byId('daily-clock');
+  if (dailyClock) {
+    const seconds = Math.max(0,Math.ceil((midnight(key)-Date.now())/1000));
+    dailyClock.textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(part=>String(part).padStart(2,'0')).join(':');
+  }
+  const roundClock = byId('round-clock');
+  if (!roundClock) return;
+  const deadline=page==='daily' ? daily.deadline : (room?.deadline ?? local?.deadline);
+  const clockOffset = page==='daily' ? dailyOffset : (room ? offset : 0);
+  const remaining = Math.max(0,deadline-Date.now()-clockOffset);
+  const seconds = Math.ceil(remaining/1000);
+  roundClock.textContent=seconds+'s';
+  roundClock.classList.toggle('urgent',seconds<6);
+  const progress=byId('round-progress');
+  progress.style.transform=`scaleX(${Math.min(1,remaining/roundTime)})`;
+  progress.classList.toggle('urgent',seconds<6);
+  if (!remaining && !busy && (page==='daily' || (local && !room))) {
+    void doing(()=>submitTrade({timeout:true}));
+  }
+}
+
+const canvas = byId('market-chart');
+const context = canvas.getContext('2d');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const baseline = [.71,.63,.67,.51,.59,.55,.66,.54,.49,.57,.40,.44,.31,.36,.25,.30,.14,.23,.14,.19,.08];
+let chartMove=0;
+let chartTime=performance.now();
+let lastFrame=0;
+
+function draw(now) {
+  requestAnimationFrame(draw);
+  if (!context || now-lastFrame<44) return;
+  lastFrame=now;
+  if (quoteChart) drawQuote(now);
+  const width=canvas.clientWidth,height=canvas.clientHeight;
+  if (!width || !height) return;
+  const scale=devicePixelRatio||1;
+  if(canvas.width!==Math.round(width*scale)||canvas.height!==Math.round(height*scale)){
+    canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+  }
+  context.setTransform(scale,0,0,scale,0,0);
+  context.clearRect(0,0,width,height);
+  context.strokeStyle='#2a363d';
+  context.lineWidth=1;
+  context.beginPath();
+  for(let x=0;x<width;x+=width/9){context.moveTo(x,0);context.lineTo(x,height);}
+  for(let y=height/6;y<height;y+=height/6){context.moveTo(0,y);context.lineTo(width,y);}
+  context.stroke();
+  const elapsed=reduceMotion.matches?1500:now-chartTime;
+  const move=1-Math.min(1,Math.max(0,elapsed/800));
+  const coordinates=baseline.map((point,i)=>[width*(.035+i*.92/(baseline.length-1)),height*(.1+point*.8-(i>14?chartMove*move*(i-14)/6:0))]);
+  const last=coordinates.at(-1);
+  const path=()=>{context.moveTo(...coordinates[0]);for(const point of coordinates.slice(1))context.lineTo(...point);};
+  const fill=context.createLinearGradient(0,0,0,height);fill.addColorStop(0,'#bde75735');fill.addColorStop(1,'#bde75700');
+  context.beginPath();path();context.lineTo(last[0],height);context.lineTo(coordinates[0][0],height);context.closePath();context.fillStyle=fill;context.fill();
+  for(let i=0;i<coordinates.length;i++) {
+    const [x,y]=coordinates[i];const rising=i===0||y<coordinates[i-1][1];
+    const open=5+(i*7)%15;
+    context.fillStyle=rising?'#98ba53a8':'#cc827b99';
+    context.fillRect(x-2,y-open/2,5,open);context.fillRect(x,y-open/2-5,1,open+10);
+  }
+  const stroke=context.createLinearGradient(0,0,width,0);stroke.addColorStop(0,'#6b803968');stroke.addColorStop(.75,'#cbfb62');
+  context.beginPath();path();context.lineJoin='round';context.lineWidth=2;context.strokeStyle=stroke;context.stroke();
+  const pulse=reduceMotion.matches?0:(Math.sin(now/520)+1)*2;
+  context.beginPath();context.arc(...last,7+pulse,0,2*Math.PI);context.fillStyle='#cbfb6240';context.fill();
+  context.beginPath();context.arc(...last,3.5,0,2*Math.PI);context.fillStyle='#cbfb62';context.fill();
+}
+
+function drawQuote(now) {
+  const {chart,start,gain,tier}=quoteChart;
+  const width=chart.clientWidth,height=chart.clientHeight;
+  if (!width || !height) return;
+  const scale=devicePixelRatio||1;
+  const resized=chart.width!==Math.round(width*scale)||chart.height!==Math.round(height*scale);
+  const elapsed=reduceMotion.matches ? Infinity : now-start;
+  const end=tier<0 ? 430 : 550+(tier+1)*285;
+  const complete=elapsed>=end;
+  if (complete && quoteChart.complete && !resized) return;
+  if (resized) { chart.width=Math.round(width*scale); chart.height=Math.round(height*scale); }
+  const ctx=chart.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.clearRect(0,0,width,height);
+
+  const axis=width<380?48:58;
+  const span=width-axis-15;
+  const y=index=>height-28-(index+1)*(height-45)/7;
+  const reached=tier<0 ? -1 : Math.min(tier,Math.floor((elapsed-380)/285));
+  ctx.font='600 11px ui-monospace,monospace';
+  ctx.textBaseline='middle';
+  for (const [index,level] of tiers.entries()) {
+    const line=y(index);
+    ctx.strokeStyle=index<=reached?'#557451':'#293c42';
+    ctx.beginPath(); ctx.moveTo(axis,line); ctx.lineTo(width-8,line); ctx.stroke();
+    ctx.fillStyle=index<=reached?'#d9ffa6':'#a7b9bd';
+    ctx.fillText('+'+level.gain+'%',2,line);
+  }
+
+  const route=[[axis,y(-1)],[axis+span*.07,y(-1)+3],[axis+span*.14,y(-1)-2]];
+  if (tier<0) {
+    route.push([axis+span*.98,y(-1)+(gain<0?10:0)]);
+  } else {
+    for(let level=0;level<=tier;level++){
+      const x=axis+span*(.23+.106*level);
+      route.push([x-9,y(level)+5],[x,y(level)],[x+9,y(level)-4],[x+17,y(level)]);
+    }
+    route.push([axis+span*.98,y(tier)]);
+  }
+
+  const lead=tier<0 ? Math.min(1,elapsed/end) : Math.min(1,Math.max(0,elapsed/380));
+  let progress=lead*2;
+  if (tier>=0 && elapsed>380) {
+    const steps=(elapsed-380)/285;
+    const pause=Math.min(1,(steps%1)/.72);
+    const crossed=2+4*(Math.floor(steps)+pause);
+    progress=Math.min(route.length-2,crossed);
+    if (complete) progress=route.length-1;
+    else if (crossed>=route.length-2) progress+=Math.min(1,Math.max(0,(elapsed-end+170)/170));
+  } else if (tier<0) progress=(route.length-1)*lead;
+
+  const index=Math.min(route.length-2,Math.floor(progress));
+  const fraction=Math.min(1,progress-index);
+  const [x1,y1]=route[index];
+  const [x2,y2]=route[index+1];
+  const last=[x1+(x2-x1)*fraction,y1+(y2-y1)*fraction];
+  const points=route.slice(0,index+1).concat([last]);
+  const stroke=gain<0?'#ffabab':reached===tiers.length-1?'#fde180':'#cdf877';
+  const trace=()=>{ctx.moveTo(...points[0]);for(const point of points.slice(1))ctx.lineTo(...point);};
+  const fill=ctx.createLinearGradient(0,0,0,height);
+  fill.addColorStop(0,stroke+'5c');fill.addColorStop(1,stroke+'03');
+  ctx.beginPath();trace();ctx.lineTo(last[0],height);ctx.lineTo(axis,height);ctx.closePath();
+  ctx.fillStyle=fill;ctx.fill();
+  ctx.beginPath();trace();ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=3;
+  ctx.shadowColor=stroke;ctx.shadowBlur=10;ctx.strokeStyle=stroke;ctx.stroke();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.arc(...last,complete?8:6,0,2*Math.PI);ctx.fillStyle=stroke+'42';ctx.fill();
+  ctx.beginPath();ctx.arc(...last,3.5,0,2*Math.PI);ctx.fillStyle=stroke;ctx.fill();
+
+  const meter=chart.parentElement.querySelector('.quote-meter');
+  meter.textContent=complete?rvalue(gain)+'%':reached>=0?'+'+tiers[reached].gain+'%':'Calculating…';
+  if (complete && !quoteChart.complete) {
+    game.classList.remove('is-settling');
+    rail.classList.remove('is-settling');
+    if (document.activeElement===chart.parentElement) focusGame('.feedback');
+  }
+  quoteChart.complete=complete;
+}
+
+async function start() {
+  render();
+  requestAnimationFrame(draw);
+  if (location.protocol.startsWith('http')) {
+    try {
+      const connection = await fetch('/api/health',{signal:AbortSignal.timeout(2500)});
+      const details=connection.ok ? await connection.json() : null;
+      online=!!details?.online;
+      if (details?.inventory) inventory=details.inventory;
+      if (online) {
+        await loadMultiplayerAccess();
+        daily = await api('daily');
+        key = daily.key;
+        dailyOffset = daily.serverNow-Date.now();
+        const savedRoom = read('rallybell:last-room',null);
+        const resume = !invite || invite===savedRoom ? savedRoom : null;
+        if (resume) {
+          room = await api('room/state?code='+resume).catch(()=>null);
+          if (room) offset=room.serverNow-Date.now();
+        }
+      }
+    } catch { online=false; }
+  }
+  opening=false;
+  render();
+}
+void start();
+setInterval(tick,250);
+let polling=false;
+setInterval(async ()=>{
+  const today = dateKey();
+  if (today!==key && !busy) {
+    key=today;dailyReveal=null;
+    daily=online ? await api('daily').catch(()=>readDaily()) : readDaily();
+    dailyOffset=daily.serverNow ? daily.serverNow-Date.now() : 0;
+    if(page==='daily')render();
+  }
+  if (polling || busy || !room || page!=='multi')return;
+  const code=room.code;
+  polling=true;
+  try {
+    const next=await api('room/state?code='+code);
+    if (room?.code===code && !busy && (next.serverNow>=room.serverNow)) receiveRoom(next);
+  } catch (error) {
+    if(room?.code===code)note(error.message);
+  } finally { polling=false; }
+},1100);
