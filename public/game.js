@@ -5,8 +5,9 @@ const game = byId('game');
 const rail = byId('rail');
 const memory = new Map();
 const invite = new URL(location.href).searchParams.get('room')?.toUpperCase().slice(0,5) ?? '';
-const checkoutReturn=new URL(location.href).searchParams.get('unlimited')==='return';
-let page=checkoutReturn?'unlimited':invite?'multi':'daily';
+const unlimitedLink=new URL(location.href).searchParams.get('unlimited');
+const checkoutReturn=unlimitedLink==='return';
+let page=checkoutReturn||unlimitedLink==='1'?'unlimited':invite?'multi':'daily';
 let unlimited=null;
 let practice=null;
 const categoryNames={geography:'Geography',sports:'Sports','films-tv':'Films & TV',gaming:'Gaming'};
@@ -191,10 +192,11 @@ function unlimitedOffer() {
 }
 
 function unlimitedContent() {
-  const options=Object.entries(categoryNames).map(([key,name])=>
-    `<button class="category-card" data-act="practice-start" data-category="${key}" ${unlimited?.active?'':'disabled'}>
-      <strong>${escapeHtml(name)}</strong><span>${Number(unlimited?.categories?.[key] ?? 0) || ''} questions</span></button>`
-  ).join('');
+  const options=Object.entries(categoryNames).map(([id,name])=>{
+    const count=unlimited?.categories?.[id];
+    return `<button class="category-card" data-act="practice-start" data-category="${id}" ${unlimited?.active?'':'disabled'}>
+      <strong>${escapeHtml(name)}</strong>${count?`<span>${count} questions</span>`:''}</button>`;
+  }).join('');
   if (practice && unlimited?.active) {
     const active=heading(practice.question,practice.index,!practice.result,true);
     return active+(practice.result
@@ -319,7 +321,10 @@ function boardContent() {
 function render() {
   const extra = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
   byId('edition').textContent = page==='daily' ? 'THE DAILY MARKET / '+extra : page==='multi' ? 'MULTIPLAYER MARKET' : page==='unlimited' ? 'CATEGORY PRACTICE' : 'THE DAILY LEADERBOARD';
-  byId('tagline').textContent = page==='multi' ? 'Open a market with friends and see who can build the biggest portfolio.' : 'Invest in an answer. The rarer the pick, the bigger the return.';
+  const total=Object.values(unlimited?.categories ?? {}).reduce((sum,count)=>sum+count,0);
+  byId('tagline').textContent = page==='multi' ? 'Open a market with friends and see who can build the biggest portfolio.'
+    : page==='unlimited' && total ? `${total} questions across four categories. Pick a pack and play at your own pace.`
+    : 'Invest in an answer. The rarer the pick, the bigger the return.';
   byId('chart-label').textContent = page==='daily' && daily.index===5 ? 'MARKET CLOSED' : 'MARKET OPEN';
   document.querySelectorAll('nav [data-page]').forEach(button=> {
     if(button.dataset.page===page) button.setAttribute('aria-current','page');
@@ -341,9 +346,10 @@ function render() {
 }
 
 async function navigate(next) {
+  if (next==='unlimited' && page==='unlimited') practice=null;
   page = next;
   if (page==='multi' && online && !room) await loadMultiplayerAccess();
-  if (page==='unlimited' && online) await getUnlimited();
+  if (page==='unlimited' && online) await getUnlimited().catch(()=>{});
   if (page==='board' && online) board=await api('board').catch(()=>({leaders:[],total:0,you:null}));
   render();
   focusGame();
