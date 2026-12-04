@@ -192,7 +192,7 @@ function heading(question,index,timed=false,continuous=false) {
 
 function unlimitedOffer() {
   return `<section class="paywall" aria-labelledby="unlimited-heading">
-    <h3 id="unlimited-heading">Guessmint Unlimited</h3>
+    <h3 id="unlimited-heading">Curio Unlimited</h3>
     <p>Keep playing with category packs. Pick Geography, Sports, Films &amp; TV, or Gaming.</p>
     <div class="actions"><button class="primary" data-page="unlimited">${unlimited?.active?'Play Unlimited':'Explore Unlimited'}</button>
       ${online&&unlimited?.enabled&&!unlimited?.active?'<button class="secondary" data-act="checkout">Unlock · £4.99 one-off</button>':''}</div>
@@ -225,7 +225,7 @@ function unlimitedContent() {
         <form data-form="promo"><label for="promo-code">Discount code</label><input id="promo-code" name="code" value="${escapeHtml(prefilledPromo)}" required maxlength="32" autocapitalize="characters" autocomplete="off" aria-describedby="status"><div class="actions"><button class="secondary" type="submit">Apply code and open checkout</button></div></form></details>`:''}
       ${checkoutReturn?'<p>We’ll unlock your packs as soon as Stripe confirms payment.</p><div class="actions"><button class="secondary" data-act="check-payment">Check payment status</button></div>':''}
       ${online?'<details class="recovery"><summary>Already purchased? Restore access</summary><form data-form="restore"><label for="restore-key">Recovery key</label><input id="restore-key" name="code" required maxlength="40" autocomplete="off"><div class="actions"><button class="secondary" type="submit">Restore Unlimited</button></div></form></details>':''}`;
-  return `<span class="category">CATEGORY PRACTICE</span><h2 tabindex="-1">Guessmint Unlimited</h2><div class="category-grid">${options}</div>${access}
+  return `<span class="category">CATEGORY PRACTICE</span><h2 tabindex="-1">Curio Unlimited</h2><div class="category-grid">${options}</div>${access}
       <div class="actions"><button class="secondary" data-page="daily">Back to the daily</button></div>`;
 }
 
@@ -601,12 +601,12 @@ document.addEventListener('click',event=>{
       case 'invite': {
         const link = new URL('./',location.href);
         link.searchParams.set('room',room.code);
-        await share('Join my Guessmint room · '+room.code,link.href);
+        await share('Join my Curio room · '+room.code,link.href);
         break;
       }
       case 'share': {
         const squares = daily.trades.map(trade=>({hit:'🟩',miss:'🟥',pass:'⬜',timeout:'⬜'}[trade.kind])).join('');
-        await share(`Guessmint · ${key}\n${cash(daily.balance)} (${rvalue(portfolioReturn(daily.balance))}%) ${squares}\nBeat my portfolio.`,
+        await share(`Curio · ${key}\n${cash(daily.balance)} (${rvalue(portfolioReturn(daily.balance))}%) ${squares}\nBeat my portfolio.`,
           online ? new URL('./',location.href).href : '');
         break;
       }
