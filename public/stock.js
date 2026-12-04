@@ -22,8 +22,8 @@ function stockDemo(day) {
   return {symbol:'DEMO',name:'Practice chart',dates,visible:actual.slice(0,stockRevealIndex+1),demo:true,actual};
 }
 
-export function showStockGame(mount,{api,day,unlimited,escape}) {
-  const session={mount,api,day,unlimited,escape,challenge:null,guess:[],result:null};
+export function showStockGame(mount,{api,day,unlimited,escape,share}) {
+  const session={mount,api,day,unlimited,escape,share,challenge:null,guess:[],result:null};
   stockState=session;
   mount.innerHTML='<h2 tabindex="-1">Stock Graph</h2><p>Loading the daily chart…</p>';
   void (async ()=>{
@@ -53,7 +53,7 @@ function stockRound(session,challenge) {
       <div class="stock-key-group"><label for="chart-week">Point</label><input id="chart-week" type="range" min="1" max="${stockSamples-stockRevealIndex-1}" value="1">
       <label for="chart-return">Return</label><input id="chart-return" type="range" step="1"><button type="button" class="secondary" data-stock="place">Set point</button></div><output></output></details>
     <p class="stock-result" role="status"></p>
-    <div class="actions"><button type="button" class="primary" data-stock="submit" disabled>Reveal &amp; score</button><button type="button" class="secondary" data-stock="clear">Clear line</button></div>
+    <div class="actions"><button type="button" class="primary" data-stock="submit" disabled>Reveal &amp; score</button><button type="button" class="secondary" data-stock="clear">Clear line</button><button type="button" class="primary" data-stock="share" hidden>Share score</button></div>
     ${challenge.demo?'':'<small class="stock-source">Split-adjusted daily closes · Twelve Data</small>'}
     ${!challenge.demo&&session.market?.companies?.length?`<div class="stock-extras"><label for="chart-company">Unlimited company charts</label>
       ${session.unlimited?'<select id="chart-company"></select><button class="secondary" type="button" data-stock="extra">Open chart</button>':'<button class="secondary" data-page="unlimited">Explore Unlimited</button>'}</div>`:''}`;
@@ -63,6 +63,7 @@ function stockRound(session,challenge) {
   const result=mount.querySelector('.stock-result');
   const submit=mount.querySelector('[data-stock=submit]');
   const clear=mount.querySelector('[data-stock=clear]');
+  const shareButton=mount.querySelector('[data-stock=share]');
   const point=mount.querySelector('#chart-week');
   const slider=mount.querySelector('#chart-return');
   const keyboard=mount.querySelector('.stock-keys');
@@ -158,11 +159,18 @@ function stockRound(session,challenge) {
 
   function reveal() {
     submit.hidden=clear.hidden=keyboard.hidden=true;
+    shareButton.hidden=false;
     mount.querySelector('.actual-key').hidden=false;
     result.textContent=`${session.result.score}/100 · Typical error ${session.result.average} percentage points`;
     plot();
   }
   clear.addEventListener('click',()=>{marks.clear();result.textContent='';updateGuess();});
+  shareButton.addEventListener('click',()=>{
+    const link=new URL('./',location.href);
+    link.searchParams.set('game','stock');
+    const chart=challenge.demo?'Practice chart':challenge.symbol;
+    void session.share(`Curio Stock Graph · ${chart}\n${session.result.score}/100 · Can you draw a closer line?`,link.href);
+  });
   submit.addEventListener('click',async()=>{
     if(submit.disabled)return;
     const guess=session.guess;

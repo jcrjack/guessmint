@@ -179,3 +179,31 @@ input::placeholder{color:#74695a}
   .catalog-body{padding:14px 16px 16px}
   [data-mode=stock] .desk{margin:14px auto}
 }
+
+.home-actions:not([hidden]){display:flex;flex-wrap:wrap;gap:9px;margin-top:21px}
+.home-actions .secondary{background:transparent}
+[data-mode=games] .hero{margin:27px 0 19px;padding:38px clamp(20px,5vw,58px);border-radius:18px;border:1px solid #dfd0bc;background:radial-gradient(ellipse at 93% 0%,#f8ead3 0,transparent 55%),#fff8eb;overflow:hidden}
+[data-mode=games] .hero::after{content:"";position:absolute;right:clamp(-110px,1vw,24px);top:-108px;width:365px;height:365px;border-radius:50%;border:1px solid #bba38250;box-shadow:0 0 0 20px #bba3821c,0 0 0 44px #bba38216,0 0 0 72px #bba38213;z-index:-1}
+[data-mode=games] .hero h1{font-size:clamp(3.15rem,8vw,6.2rem);line-height:.88}
+[data-mode=games] .hero h1 em{color:#685640}
+.daily-strip{display:flex;flex-wrap:wrap;gap:8px 28px;margin-bottom:16px;border-block:1px solid var(--line);padding:10px 3px}
+.daily-strip > div{display:flex;align-items:baseline;gap:9px}
+.daily-strip strong{font:600 .93rem/1.45 var(--mono)}
+.game-catalog{grid-template-columns:1.18fr 1fr}
+.catalog-card{box-shadow:0 5px 17px #44321b0a;transition:box-shadow .2s,border-color .2s}
+.catalog-card:hover{border-color:#b19d85;box-shadow:0 9px 20px #44321b15}
+.catalog-featured .catalog-art{background:linear-gradient(155deg,#352e25,#251f19)}
+.catalog-art.stock{background:linear-gradient(155deg,#3c352a,#29241e)}
+.friends-card{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:16px;padding:16px 20px;border:1px solid var(--line);border-radius:11px;background:#ede4d6}
+.friends-card h2{font-size:1.55rem;margin:0}
+.friends-card p{margin:4px 0 0}
+@media(max-width:600px){
+  [data-mode=games] .hero{margin:13px 0;padding:23px 17px}
+  [data-mode=games] .hero::after{opacity:.55}
+  [data-mode=games] .hero h1{font-size:clamp(2.85rem,11vw,4rem)}
+  .home-actions:not([hidden]){margin-top:15px}
+  .daily-strip{column-gap:14px;margin-bottom:12px}
+  .daily-strip > div{gap:5px}
+  .game-catalog{grid-template-columns:1fr}
+  .friends-card{padding:13px 15px}
+}

@@ -5,6 +5,7 @@ const byId = id => document.getElementById(id);
 const game = byId('game');
 const rail = byId('rail');
 const memory = new Map();
+const streakKey='curio:daily-completions';
 const invite = new URL(location.href).searchParams.get('room')?.toUpperCase().slice(0,5) ?? '';
 const unlimitedLink=new URL(location.href).searchParams.get('unlimited');
 const prefilledPromo=new URL(location.href).searchParams.get('promo')?.slice(0,32) ?? '';
@@ -40,6 +41,24 @@ function read(storageKey,fallback) {
 function write(storageKey,value) {
   memory.set(storageKey,value);
   try { localStorage.setItem(storageKey,JSON.stringify(value)); } catch {}
+}
+
+function daysAgo(day,offset) {
+  return new Date(Date.parse(day+'T00:00:00Z')-offset*86400000).toISOString().slice(0,10);
+}
+
+function currentStreak() {
+  const saved=read(streakKey,[]);
+  const stored=Array.isArray(saved)?saved:[];
+  const completed=new Set(stored);
+  if(daily.index===5) {
+    completed.add(key);
+    if(!stored.includes(key)) write(streakKey,[...completed].sort().slice(-366));
+  }
+  const start=completed.has(key)?0:1;
+  let count=0;
+  while(completed.has(daysAgo(key,count+start))) count++;
+  return count;
 }
 
 function dailyStorage(kind) {
@@ -254,7 +273,7 @@ function dailyContent() {
   const wins = daily.trades.filter(result=>result.kind==='hit').length;
   return `<div class="category">CLOSING BELL</div><h2 tabindex="-1">Daily market closed</h2><div class="result-score">${cash(daily.balance)}</div>
     <p class="return-line">${rvalue(portfolioReturn(daily.balance))}% return · ${wins}/5 correct</p>
-    <div class="actions"><button class="primary" data-act="share">Share portfolio</button><button class="secondary" data-page="multi">Play with friends</button></div>
+    <div class="actions"><button class="primary" data-act="share">Share result</button><button class="secondary" data-page="multi">Play with friends</button></div>
     ${online && !daily.posted ? '<form data-form="post"><div class="field"><label for="leader-name">Nickname for today’s rankings</label><input id="leader-name" name="name" maxlength="18" required></div><div class="actions"><button class="secondary" type="submit">Post to world leaderboard</button></div></form>' : ''}
     ${daily.posted ? '<p class="posted">Your score is on today’s world leaderboard.</p>' : ''}
     ${unlimitedOffer()}
@@ -342,11 +361,21 @@ const gameCatalog=[
   {page:'stock',title:'Stock Graph',category:'DRAWING GAME',detail:'Finish a price chart and see how closely your line tracks the actual trend.',action:'Play Stock Graph'}
 ];
 
-function gamesContent() {
-  return '<div class="game-catalog">'+gameCatalog.map(card=>`<article class="catalog-card">
+function dailyAction() {
+  return daily.index===5?'View today’s result':daily.index||daily.question?'Continue today’s game':'Play today’s Daily Market';
+}
+
+function gamesContent(day,streak) {
+  const featured=gameCatalog.map(card=>`<article class="catalog-card ${card.page==='daily'?'catalog-featured':''}">
     <div class="catalog-art ${card.page}" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <div class="catalog-body"><span class="micro">${card.category}</span><h2 tabindex="-1">${card.title}</h2><p>${card.detail}</p>
-    <button class="primary" data-page="${card.page}">${card.action}</button></div></article>`).join('')+'</div>';
+    <button class="primary" data-page="${card.page}">${card.action}</button></div></article>`).join('');
+  return `<section class="daily-strip" aria-label="Today on Curio"><div><span class="micro">TODAY</span><strong>${day}</strong></div>
+    <div><span class="micro">NEXT DAILY IN</span><strong class="timer" id="daily-clock">—</strong></div>
+    ${streak?`<div><span class="micro">YOUR STREAK</span><strong>${streak} ${streak===1?'day':'days'}</strong></div>`:''}</section>
+    <div class="game-catalog">${featured}</div>
+    <section class="friends-card"><div><h2>Make it a match.</h2><p>Start a room and send the code to your friends.</p></div>
+    <button class="secondary" data-page="multi">Play with friends</button></section>`;
 }
 
 function render() {
@@ -354,22 +383,26 @@ function render() {
   document.body.dataset.mode=page;
   const isCatalog=page==='games';
   const isStock=page==='stock';
+  const streak=currentStreak();
   byId('title').innerHTML=isCatalog?'Play something<br><em>curious.</em>':'RARE PICKS.<br><em>BIG RETURNS.</em>';
   byId('edition').textContent = isCatalog?'CURIO GAMES':page==='daily' ? 'THE DAILY MARKET / '+extra : page==='multi' ? 'MULTIPLAYER MARKET' : page==='unlimited' ? 'CATEGORY PRACTICE' : 'THE DAILY LEADERBOARD';
   const total=Object.values(unlimited?.categories ?? {}).reduce((sum,count)=>sum+count,0);
-  byId('tagline').textContent = isCatalog?'Play a daily challenge, or compete with friends.'
+  byId('tagline').textContent = isCatalog?'Five trivia prompts, one daily market. Find a rare answer and give your friends a score to beat.'
     : page==='multi' ? 'Open a market with friends and see who can build the biggest portfolio.'
     : page==='unlimited' && total ? `${total} questions across four categories. Pick a pack and play at your own pace.`
     : 'Invest in an answer. The rarer the pick, the bigger the return.';
   byId('chart-label').textContent = page==='daily' && daily.index===5 ? 'MARKET CLOSED' : 'MARKET OPEN';
+  const homeActions=byId('home-actions');
+  homeActions.hidden=!isCatalog;
+  if(isCatalog) homeActions.innerHTML=`<button class="primary" data-page="daily">${dailyAction()}</button><button class="secondary" data-act="share-curio">Share Curio</button>`;
   document.querySelectorAll('nav [data-page]').forEach(button=> {
     if(button.dataset.page===(isStock?'games':page)) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   });
-  game.innerHTML = (isCatalog?gamesContent():isStock?'<div id="stock-game"></div>':opening ? '<h2 tabindex="-1">Opening the market</h2>' :
+  game.innerHTML = (isCatalog?gamesContent(extra,streak):isStock?'<div id="stock-game"></div>':opening ? '<h2 tabindex="-1">Opening the market</h2>' :
     ({daily:dailyContent,multi:()=>room?onlineContent():local?localContent():multiplayerHome(),board:boardContent,unlimited:unlimitedContent}[page])())+
     '<div class="status" id="status" role="status"></div>';
-  if (isStock && !opening) showStockGame(byId('stock-game'),{api,day:key,unlimited:unlimited?.active,escape:escapeHtml});
+  if (isStock && !opening) showStockGame(byId('stock-game'),{api,day:key,unlimited:unlimited?.active,escape:escapeHtml,share});
   if (!isCatalog && !isStock) renderRail();
   byId('question-count').textContent=inventory.competitive
     ? `${inventory.daily} daily prompts · ${inventory.competitive} online multiplayer prompts`
@@ -629,10 +662,13 @@ document.addEventListener('click',event=>{
         const squares = daily.trades.map(trade=>({hit:'🟩',miss:'🟥',pass:'⬜',timeout:'⬜'}[trade.kind])).join('');
         const link = new URL('./',location.href);
         link.searchParams.set('game','daily');
-        await share(`Curio · ${key}\n${cash(daily.balance)} (${rvalue(portfolioReturn(daily.balance))}%) ${squares}\nBeat my portfolio.`,
+        const wins=daily.trades.filter(trade=>trade.kind==='hit').length;
+        const streak=currentStreak();
+        await share(`Curio Daily Market · ${key}\n${squares} ${wins}/5 correct\n${cash(daily.balance)} (${rvalue(portfolioReturn(daily.balance))}%)${streak>1?' · '+streak+'-day streak':''}\nCan you beat my portfolio?`,
           online ? link.href : '');
         break;
       }
+      case 'share-curio': await share('Fancy a game? Try Curio’s Daily Market or join me in multiplayer.',new URL('./',location.href).href); break;
       case 'start': receiveRoom(await api('room/start?code='+room.code,{})); focusGame(); break;
       case 'leave':
         room=null; local=null;
@@ -839,7 +875,7 @@ setInterval(async ()=>{
     daily=online ? await api('daily').catch(()=>readDaily()) : readDaily();
     dailyOffset=daily.serverNow ? daily.serverNow-Date.now() : 0;
     if(page==='board' && online) board=await api('board').catch(()=>({leaders:[],total:0,you:null}));
-    if(page==='daily' || page==='board' || page==='stock') render();
+    if(page==='daily' || page==='board' || page==='stock' || page==='games') render();
   }
   if (polling || busy || !room || page!=='multi')return;
   const code=room.code;
