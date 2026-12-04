@@ -11,7 +11,7 @@ const unlimitedLink=new URL(location.href).searchParams.get('unlimited');
 const prefilledPromo=new URL(location.href).searchParams.get('promo')?.slice(0,32) ?? '';
 const checkoutReturn=unlimitedLink==='return';
 const requestedGame=new URL(location.href).searchParams.get('game');
-let page=checkoutReturn||unlimitedLink==='1'?'unlimited':invite?'multi':requestedGame==='stock'?'stock':requestedGame==='daily'?'daily':'games';
+let page=checkoutReturn||unlimitedLink==='1'?'unlimited':invite?'multi':['stock','currency','daily'].includes(requestedGame)?requestedGame:'games';
 let unlimited=null;
 let practice=null;
 const categoryNames={geography:'Geography',sports:'Sports','films-tv':'Films & TV',gaming:'Gaming'};
@@ -214,7 +214,7 @@ function heading(question,index,timed=false,continuous=false) {
 function unlimitedOffer() {
   return `<section class="paywall" aria-labelledby="unlimited-heading">
     <h3 id="unlimited-heading">Curio Unlimited</h3>
-    <p>Keep playing with category packs. Pick Geography, Sports, Films &amp; TV, or Gaming.</p>
+    <p>Play more general knowledge matches in private lobbies with friends, plus solo category packs.</p>
     <div class="actions"><button class="primary" data-page="unlimited">${unlimited?.active?'Play Unlimited':'Explore Unlimited'}</button>
       ${online&&unlimited?.enabled&&!unlimited?.active?'<button class="secondary" data-act="checkout">Unlock · £4.99 one-off</button>':''}</div>
   </section>`;
@@ -240,14 +240,18 @@ function unlimitedContent() {
         <p>Save this key to restore access if you change devices or browsers. Keep it private.</p>
         <input aria-label="Your Unlimited recovery key" readonly value="${escapeHtml(unlimited.recovery ?? '')}">
         <div class="actions"><button class="secondary" data-act="copy-recovery">Copy recovery key</button></div></details>`
-    : `<p>Play category packs whenever you like and unlock more online multiplayer matches.</p>
+    : `
       <div class="actions">${online&&unlimited?.enabled?'<button class="primary" data-act="checkout">Unlock Unlimited · £4.99 one-off</button>':'<span class="muted">Checkout is currently unavailable.</span>'}</div>
       ${online&&unlimited?.promoAvailable?`<details class="recovery"${prefilledPromo?' open':''}><summary>Have a discount code?</summary>
         <form data-form="promo"><label for="promo-code">Discount code</label><input id="promo-code" name="code" value="${escapeHtml(prefilledPromo)}" required maxlength="32" autocapitalize="characters" autocomplete="off" aria-describedby="status"><div class="actions"><button class="secondary" type="submit">Apply code and open checkout</button></div></form></details>`:''}
       ${checkoutReturn?'<p>We’ll unlock your packs as soon as Stripe confirms payment.</p><div class="actions"><button class="secondary" data-act="check-payment">Check payment status</button></div>':''}
       ${online?'<details class="recovery"><summary>Already purchased? Restore access</summary><form data-form="restore"><label for="restore-key">Recovery key</label><input id="restore-key" name="code" required maxlength="40" autocomplete="off"><div class="actions"><button class="secondary" type="submit">Restore Unlimited</button></div></form></details>':''}`;
-  return `<span class="category">CATEGORY PRACTICE</span><h2 tabindex="-1">Curio Unlimited</h2><div class="category-grid">${options}</div>${access}
-      <div class="actions"><button class="secondary" data-page="daily">Back to the daily</button></div>`;
+  return `<h2 tabindex="-1">Curio Unlimited</h2>
+    <section class="unlimited-lobby"><h3>General knowledge lobbies with friends</h3>
+      <p>Host a private room or join with a friend’s room code. Everyone answers five general knowledge questions and competes for the highest portfolio. Unlimited lets you keep playing after your free daily match.</p>
+      <div class="actions"><button class="secondary" data-page="multi">${unlimited?.active?'Open a lobby':'Try multiplayer'}</button></div></section>
+    <h3 class="practice-title">Solo category packs</h3><div class="category-grid">${options}</div>${access}
+    <div class="actions"><button class="secondary" data-page="games">Back to games</button></div>`;
 }
 
 async function getUnlimited() {
@@ -289,8 +293,8 @@ function multiplayerHome() {
       <div class="actions">${canResume?'<button class="primary" data-act="resume">Rejoin today’s match</button>':''}
         <button class="secondary" data-page="daily">Play the daily quiz</button></div>`;
   }
-  return `<div class="category">GROUP GAME</div><h2 tabindex="-1">Open a room</h2>
-    <p>Five rounds. Biggest portfolio wins. ${online ? 'One free online match a day.' : 'Share this device to play.'}</p>
+  return `<div class="category">MULTIPLAYER</div><h2 tabindex="-1">General knowledge multiplayer</h2>
+    <p>Host a private lobby or join friends with a code. Play five questions together. Biggest portfolio wins. ${online ? 'One free online match a day.' : 'Share this device to play.'}</p>
     ${online ? `<div class="room-options"><form class="group-block" data-form="create"><h3>Host a game</h3><div class="field"><label for="host-name">Your nickname</label><input id="host-name" name="name" maxlength="18" required></div><div class="actions"><button class="primary">Create room</button></div></form>
     <form class="group-block" data-form="join"><h3>Join friends</h3><div class="field"><label for="join-code">Room code</label><input id="join-code" name="code" value="${escapeHtml(invite)}" maxlength="5" required></div><div class="field"><label for="join-name">Your nickname</label><input id="join-name" name="name" maxlength="18" required></div><div class="actions"><button class="secondary">Join room</button></div></form></div>`
     : '<p>Online rooms need a hosted game. Use pass-and-play to compete on this device.</p>'}
@@ -358,7 +362,7 @@ function boardContent() {
 
 const gameCatalog=[
   {page:'daily',title:'Daily Market',category:'TRIVIA',detail:'Find a rare answer and grow your portfolio in five rounds.',action:'Play daily'},
-  {page:'stock',title:'Stock Graph',category:'DRAWING GAME',detail:'Finish a price chart and see how closely your line tracks the actual trend.',action:'Play Stock Graph'}
+  {page:'currency',title:'Currency Graph',category:'DRAWING GAME',detail:'Draw the missing part of a real exchange-rate chart and see how close you get.',action:'Play Currency Graph'}
 ];
 
 function dailyAction() {
@@ -367,22 +371,26 @@ function dailyAction() {
 
 function gamesContent(day,streak) {
   const featured=gameCatalog.map(card=>`<article class="catalog-card ${card.page==='daily'?'catalog-featured':''}">
-    <div class="catalog-art ${card.page}" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-    <div class="catalog-body"><span class="micro">${card.category}</span><h2 tabindex="-1">${card.title}</h2><p>${card.detail}</p>
+    <div class="catalog-art ${card.page==='currency'?'stock':card.page}" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="catalog-body"><span class="micro">${card.category}</span><h3>${card.title}</h3><p>${card.detail}</p>
     <button class="primary" data-page="${card.page}">${card.action}</button></div></article>`).join('');
   return `<section class="daily-strip" aria-label="Today on Curio"><div><span class="micro">TODAY</span><strong>${day}</strong></div>
     <div><span class="micro">NEXT DAILY IN</span><strong class="timer" id="daily-clock">—</strong></div>
     ${streak?`<div><span class="micro">YOUR STREAK</span><strong>${streak} ${streak===1?'day':'days'}</strong></div>`:''}</section>
-    <div class="game-catalog">${featured}</div>
-    <section class="friends-card"><div><h2>Make it a match.</h2><p>Start a room and send the code to your friends.</p></div>
-    <button class="secondary" data-page="multi">Play with friends</button></section>`;
+    <section class="games-section" aria-labelledby="daily-section"><h2 id="daily-section" tabindex="-1">Daily Challenge</h2><div class="game-catalog">${featured}</div></section>
+    <section class="games-section" aria-labelledby="group-section"><h2 id="group-section">Multiplayer</h2>
+      <div class="friends-card"><div><h3>General Knowledge</h3><p>Create a private lobby and send your friends the room code.</p></div>
+      <button class="secondary" data-page="multi">Play with friends</button></div></section>
+    <section class="games-section" aria-labelledby="coming-section"><h2 id="coming-section">Coming Games</h2>
+      <div class="friends-card coming-card"><div><h3>Stock Graph</h3><p>Draw the missing price trend for real companies. Try a simulated chart while the company-data feed is being set up.</p></div>
+      <button class="secondary" data-page="stock">Try stock practice</button></div></section>`;
 }
 
 function render() {
   const extra = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
   document.body.dataset.mode=page;
   const isCatalog=page==='games';
-  const isStock=page==='stock';
+  const isStock=page==='stock'||page==='currency';
   const streak=currentStreak();
   byId('title').innerHTML=isCatalog?'Play something<br><em>curious.</em>':'RARE PICKS.<br><em>BIG RETURNS.</em>';
   byId('edition').textContent = isCatalog?'CURIO GAMES':page==='daily' ? 'THE DAILY MARKET / '+extra : page==='multi' ? 'MULTIPLAYER MARKET' : page==='unlimited' ? 'CATEGORY PRACTICE' : 'THE DAILY LEADERBOARD';
@@ -402,7 +410,7 @@ function render() {
   game.innerHTML = (isCatalog?gamesContent(extra,streak):isStock?'<div id="stock-game"></div>':opening ? '<h2 tabindex="-1">Opening the market</h2>' :
     ({daily:dailyContent,multi:()=>room?onlineContent():local?localContent():multiplayerHome(),board:boardContent,unlimited:unlimitedContent}[page])())+
     '<div class="status" id="status" role="status"></div>';
-  if (isStock && !opening) showStockGame(byId('stock-game'),{api,day:key,unlimited:unlimited?.active,escape:escapeHtml,share});
+  if (isStock && !opening) showStockGame(byId('stock-game'),{api,day:key,unlimited:unlimited?.active,escape:escapeHtml,share,currency:page==='currency'});
   if (!isCatalog && !isStock) renderRail();
   byId('question-count').textContent=inventory.competitive
     ? `${inventory.daily} daily prompts · ${inventory.competitive} online multiplayer prompts`
@@ -687,7 +695,7 @@ document.addEventListener('click',event=>{
 game.addEventListener('input',event=>{
   if (event.target.id==='answer') event.target.removeAttribute('aria-invalid');
 });
-byId('help').addEventListener('click',()=>byId(page==='stock'?'stock-rules':'rules').showModal());
+byId('help').addEventListener('click',()=>byId(['stock','currency'].includes(page)?'stock-rules':'rules').showModal());
 
 function tick() {
   const dailyClock = byId('daily-clock');
@@ -875,7 +883,7 @@ setInterval(async ()=>{
     daily=online ? await api('daily').catch(()=>readDaily()) : readDaily();
     dailyOffset=daily.serverNow ? daily.serverNow-Date.now() : 0;
     if(page==='board' && online) board=await api('board').catch(()=>({leaders:[],total:0,you:null}));
-    if(page==='daily' || page==='board' || page==='stock' || page==='games') render();
+    if(['daily','board','stock','currency','games'].includes(page)) render();
   }
   if (polling || busy || !room || page!=='multi')return;
   const code=room.code;

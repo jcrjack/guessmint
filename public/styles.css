@@ -211,3 +211,16 @@ input::placeholder{color:#74695a}
 .hero h1,.game h2,.game h3,.friends-card h2,dialog h2,.category-card strong,.portfolio b,.result-score{font-weight:800}
 .hero h1,[data-mode=games] .hero h1{letter-spacing:-.055em}
 .timer,.stock-dates,.daily-strip strong,.portfolio,.result-score,.quote-meter{font-variant-numeric:tabular-nums}
+
+.games-section{margin-top:20px}
+.games-section > h2{font-size:1.55rem;margin:0 0 10px}
+.catalog-body h3,.friends-card h3{font-size:1.38rem;margin:3px 0 6px;font-weight:800}
+.games-section .friends-card{margin-top:0}
+.coming-card{background:var(--panel)}
+.unlimited-lobby{margin-top:17px;padding:16px;background:var(--shade);border:1px solid var(--line);border-radius:9px}
+.game .practice-title{margin-top:20px}
+[data-mode=currency] .hero,[data-mode=currency] #rail,[data-mode=currency] .game::before{display:none}
+[data-mode=currency] .desk{display:block;max-width:870px;margin:28px auto}
+@media(max-width:600px){
+  [data-mode=currency] .desk{margin:14px auto}
+}

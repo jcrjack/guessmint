@@ -1,1 +1,2 @@
+/api/currency /.netlify/functions/currency 200!
 /api/* https://back-it-daily-market.exoticpenny8.chatgpt.site/api/:splat 200!
