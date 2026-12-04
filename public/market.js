@@ -4,15 +4,16 @@ const rawPrompts = [["local-narnia","Books","Name one of the four Pevensie sibli
 
 export const tiers = [
   {label:'Blue Chip',gain:10},
-  {label:'Steady Growth',gain:25},
-  {label:'Mid Cap',gain:50},
-  {label:'Small Cap',gain:90},
-  {label:'Breakout',gain:140},
-  {label:'Deep Value',gain:210},
-  {label:'Market Legend',gain:300}
+  {label:'Steady Growth',gain:20},
+  {label:'Mid Cap',gain:30},
+  {label:'Small Cap',gain:45},
+  {label:'Breakout',gain:60},
+  {label:'Deep Value',gain:80},
+  {label:'Market Legend',gain:100}
 ];
+const oldGains = [10,25,50,90,140,210,300];
+export const legacyTiers = tiers.map(({label},index)=>({label,gain:oldGains[index]}));
 export const startingCash = 1000;
-export const orderSize = 100;
 export const roundTime = 30000;
 
 export function normalize(value) {
@@ -33,6 +34,10 @@ export function dateKey(time = Date.now()) {
   return `${value('year')}-${value('month')}-${value('day')}`;
 }
 
+export function dailyEdition(key) {
+  return key>='2026-12-04' ? 'portfolio' : 'rally1';
+}
+
 export function midnight(key) {
   const nominal = Date.parse(key + 'T00:00:00Z') + 86400000;
   return dateKey(nominal - 3600000) !== key ? nominal - 3600000 : nominal;
@@ -40,7 +45,7 @@ export function midnight(key) {
 
 export const localPool = prompts.filter(question => question.id.startsWith('local-'));
 const replacedPrompts = new Set(['symbols','rally-elements','rally-periodic-metal','borders','world','london','banks','orbits','cluedo','types','element']);
-export const competitivePool = prompts.filter(question=>!question.id.startsWith('local-')&&!question.rule&&question.groups.flat().length>=8&&!replacedPrompts.has(question.id));
+export const competitivePool = prompts.filter(question=>!question.id.startsWith('local-')&&!question.id.startsWith('bonus-')&&!question.rule&&question.groups.flat().length>=8&&!replacedPrompts.has(question.id));
 
 export function shuffled(seed,pool=competitivePool) {
   let state = Array.from(seed).reduce((hash,c) => Math.imul(hash ^ c.charCodeAt(0),16777619) >>> 0,2166136261);
@@ -64,11 +69,13 @@ const dailyLanes = [
 export function dailyDeck(key) {
   if (!competitivePool.length) return [];
   if (key==='2026-12-03') return ['rally-harry-films','rally-south-america','rally-prem-2425','rally-elements-all','rally-phonetic'];
+  if (key==='2026-12-04') return ['extra-canada-provinces','rally-euro-2024','rally-blood','rally-zodiac','extra-pixar-teens'];
   const day = Math.floor((Date.parse(key+'T00:00:00Z')-Date.UTC(2026,11,3))/86400000);
   const carousel = dailyLanes.map((categories,index) => {
-    const pool = competitivePool.filter(question=>categories.includes(question.category));
-    const fresh = pool.filter(question=>question.id.startsWith('rally-'));
-    const ids = [...shuffled('guessmint/fresh/'+index,fresh),...shuffled('guessmint/archive/'+index,pool.filter(question=>!question.id.startsWith('rally-')))];
+    const pool = competitivePool.filter(question=>categories.includes(question.category) &&
+      (key>='2026-12-05' || !question.id.startsWith('extra-')));
+    const fresh = question=>/^(rally|extra)-/.test(question.id);
+    const ids = [...shuffled('guessmint/fresh/'+index,pool.filter(fresh)),...shuffled('guessmint/archive/'+index,pool.filter(question=>!fresh(question)))];
     return ids[((day%ids.length)+ids.length)%ids.length];
   });
   const first = ((day%dailyLanes.length)+dailyLanes.length)%dailyLanes.length;
@@ -93,17 +100,13 @@ function rankedAnswers(id,history) {
   }));
 }
 
-export function answerChoices(id,history) {
+export function answerChoices(id,history,legacy=false) {
   const answers = rankedAnswers(id,history);
   const rule=prompts.find(question=>question.id===id).rule;
-  return tiers.flatMap(({label,gain},tier) => {
+  return (legacy?legacyTiers:tiers).flatMap(({label,gain},tier) => {
     const names = answers.filter(entry=>entry.tier===tier).map(entry=>entry.names[0]);
     return names.length ? [{label,gain,answers:names,examples:!!rule}] : [];
   });
-}
-
-export function orderAmount(balance) {
-  return Math.min(orderSize,balance);
 }
 
 function numericMatch(rule,value) {
@@ -174,29 +177,30 @@ export function closeAnswers(id,answer) {
   return matches.filter(match=>match.distance===matches[0]?.distance).slice(0,3).map(match=>match.answer);
 }
 
-export function settle(id,balance,answer,pass=false,history) {
+export function settle(id,balance,answer,pass=false,history,legacy=false) {
   if (pass) return {kind:'pass',delta:0,balance};
-  const stake=orderAmount(balance);
   const match=matchAnswer(id,answer,history);
-  if (!match) return {kind:'miss',delta:-stake,balance:balance-stake};
+  if (!match) return {kind:'miss',delta:0,balance};
   const {tier,names} = match;
-  const {label,gain} = tiers[tier];
-  const delta = stake ? Math.max(1,Math.round(stake*gain/100)) : 0;
-  return {kind:'hit',label,tier,matched:names[0],gain,delta,balance:balance+delta,
+  const {label,gain} = (legacy?legacyTiers:tiers)[tier];
+  const cents=Math.round(balance*100);
+  const profit=legacy ? Math.round(Math.min(balance,100)*gain/100)*100 : Math.round(cents*gain/100);
+  return {kind:'hit',label,tier,matched:names[0],gain,delta:profit/100,balance:(cents+profit)/100,
+    ...(legacy && {legacy:true}),
     ...(history?.total>=20 && {sample:history.total,previousPicks:history.picks[names[0]] ?? 0})};
 }
 
-export function resolveSubmission(id,balance,deadline,confirmation,data,now,history) {
+export function resolveSubmission(id,balance,deadline,confirmation,data,now,history,legacy=false) {
   if (now>=deadline) return {result:{kind:'timeout',delta:0,balance}};
   if (confirmation) {
     if (data.choice===-1) return {retry:true};
     if (!Number.isInteger(data.choice) || !confirmation.options[data.choice]) return null;
-    const result=settle(id,balance,confirmation.options[data.choice],false,history);
+    const result=settle(id,balance,confirmation.options[data.choice],false,history,legacy);
     return {result:{...result,corrected:true}};
   }
   if (data.timeout || Object.hasOwn(data,'choice')) return null;
   if (data.pass) return {result:settle(id,balance,'',true)};
-  const result=settle(id,balance,data.answer,false,history);
+  const result=settle(id,balance,data.answer,false,history,legacy);
   if (result.kind==='hit') return {result};
   const options=closeAnswers(id,data.answer);
   return options.length

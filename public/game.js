@@ -1,4 +1,4 @@
-import { answerChoices, dailyDeck, dateKey, midnight, orderAmount, publicPrompt, questionInventory, rank, resolveSubmission, roundTime, shuffled, startingCash, tiers, localPool } from './market.js';
+import { answerChoices, dailyDeck, dailyEdition, dateKey, legacyTiers, midnight, publicPrompt, questionInventory, rank, resolveSubmission, roundTime, shuffled, startingCash, tiers, localPool } from './market.js';
 
 const byId = id => document.getElementById(id);
 const game = byId('game');
@@ -39,13 +39,17 @@ function write(storageKey,value) {
   try { localStorage.setItem(storageKey,JSON.stringify(value)); } catch {}
 }
 
+function dailyStorage(kind) {
+  return dailyEdition(key)==='rally1' ? 'rallybell:v1:'+kind+':'+key : 'rallybell:portfolio:'+kind+':'+key;
+}
+
 function readDaily() {
-  const saved = read('rallybell:v1:daily:'+key,{balance:startingCash,trades:[]});
+  const saved = read(dailyStorage('daily'),{balance:startingCash,trades:[]});
   return {...saved,key,index:saved.trades.length, question:saved.deadline ? dailyQuestion(saved.trades.length) : null};
 }
 
 function offlineDeck() {
-  return read('rallybell:v1:deck:'+key,null) ?? dailyDeck(key);
+  return read(dailyStorage('deck'),null) ?? dailyDeck(key);
 }
 
 function dailyQuestion(index) {
@@ -92,7 +96,7 @@ function showRetry() {
   note('Incorrect. Enter another answer before time runs out.');
 }
 
-const usd = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const usd = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
 function cash(value) { return usd.format(value); }
 function cashChange(value) { return (value<0?'−':value>0?'+':'')+cash(Math.abs(value)); }
 function portfolioReturn(value) { return Math.round((value-startingCash)*1000/startingCash)/10; }
@@ -110,10 +114,11 @@ function renderRail() {
   const value = page==='unlimited' ? practice?.balance ?? startingCash : page==='daily' ? daily.balance : (page==='multi' ? (room?.balance ?? localPlayer?.balance ?? startingCash) : startingCash);
   const change = portfolioReturn(value);
   const progress = page==='daily' ? summary(daily.trades,`${daily.index} of 5 rounds complete`) : '';
+  const returns = page==='multi' && room?.legacy ? legacyTiers : tiers;
   rail.innerHTML = `<section class="rail-card balance-card"><div class="micro">${page==='multi' && localPlayer?'PORTFOLIO · '+escapeHtml(localPlayer.name):'PORTFOLIO VALUE'}</div>
     <div class="row portfolio"><div><b>${cash(value)}</b></div><strong class="change ${change<0?'negative':''}">${rvalue(change)}%</strong></div>
     ${progress}${page==='daily' ? '<p class="day-reset">Next market in <strong class="timer" id="daily-clock">—</strong></p>' : ''}</section>
-    <section class="rail-card watch-card"><div class="micro">ANSWER RETURNS</div><div class="watches">${tiers.map(tier=>`<div class="watch"><span>${tier.label}</span><b>+${tier.gain}%</b></div>`).join('')}</div></section>`;
+    <section class="rail-card watch-card"><div class="micro">ANSWER RETURNS</div><div class="watches">${returns.map(tier=>`<div class="watch"><span>${tier.label}</span><b>+${tier.gain}%</b></div>`).join('')}</div></section>`;
 }
 
 function renderRanking(rows,limit=12) {
@@ -121,9 +126,10 @@ function renderRanking(rows,limit=12) {
 }
 
 function tradeForm(balance,kind) {
+  const legacy=kind==='online' && room?.legacy;
   return `<form id="trade" data-form="${kind}" class="trade-fields">
     <div class="field"><label for="answer">Your answer</label><input id="answer" name="answer" placeholder="Type any correct answer" maxlength="90" autocomplete="off" aria-describedby="status" required></div>
-    <div class="order-ticket"><span>Automatic investment</span><strong>${cash(orderAmount(balance))}</strong></div>
+    <div class="order-ticket"><span>${legacy?'Round investment':'Return applies to your full portfolio'}</span><strong>${cash(legacy?Math.min(100,balance):balance)}</strong></div>
     <div class="actions"><button class="primary" type="submit">Check answer</button><button class="secondary" type="button" data-act="pass">Sit out</button></div>
   </form>`;
 }
@@ -155,12 +161,12 @@ function reviewMarkup(rounds) {
 }
 
 function quoteMarkup(result) {
-  const gain=result.kind==='hit' ? result.gain : (result.kind==='miss' ? -100 : 0);
-  const tier=result.kind==='hit' ? tiers.findIndex(item=>item.gain===gain) : -1;
+  const gain=result.kind==='hit' ? result.gain : 0;
+  const tier=result.kind==='hit' ? result.tier : -1;
   const settle=tier>=0 && !reduceMotion.matches;
   return `<section class="trade-quote ${gain<0?'quote-loss':''}" aria-label="Rarity and return" tabindex="-1">
     <div class="quote-meta"><span>MARKET REVEAL</span><strong class="quote-meter">${settle?'Calculating…':rvalue(gain)+'%'}</strong></div>
-    <canvas id="quote-chart" data-gain="${gain}" data-tier="${tier}" aria-hidden="true"></canvas>
+    <canvas id="quote-chart" data-gain="${gain}" data-tier="${tier}" data-legacy="${!!result.legacy}" aria-hidden="true"></canvas>
     <div class="quote-caption" aria-hidden="true"><span>Opening bell</span><span>Closing price</span></div>
   </section>`;
 }
@@ -169,7 +175,7 @@ function revealMarkup(result,answers) {
   const headline = result.kind==='hit' ? result.label+' · '+escapeHtml(result.matched) :
     ({miss:'Incorrect answer',timeout:'Time’s up',pass:'You sat out'}[result.kind]);
   const explanation = result.kind==='hit'
-    ? (result.corrected ? 'Spelling corrected. ' : '') + '+'+result.gain+'% on your investment.'+
+    ? (result.corrected ? 'Spelling corrected. ' : '') + '+'+result.gain+(result.legacy?'% on your investment.':'% on your full portfolio.')+
       (result.sample ? ' '+result.previousPicks+' of '+result.sample+' past correct picks chose this answer.' : '')
     : ({miss:'That answer doesn’t fit this prompt.',timeout:'Time ran out before you found a correct answer. Your balance stays the same.'}[result.kind] ?? '');
   return `${quoteMarkup(result)}<div class="feedback quote-result ${result.kind}" tabindex="-1"><div class="row"><strong>${headline}</strong><strong class="feedback-delta">${cashChange(result.delta)}</strong></div>
@@ -198,15 +204,15 @@ function unlimitedContent() {
       <strong>${escapeHtml(name)}</strong>${count?`<span>${count} questions</span>`:''}</button>`;
   }).join('');
   if (practice && unlimited?.active) {
-    const active=heading(practice.question,practice.index,!practice.result,true);
+    const active=heading(practice.question,practice.index%5,!practice.result);
     return active+(practice.result
       ? revealMarkup(practice.result,practice.result.answers)+
-        '<div class="actions"><button class="primary" data-act="practice-next">Next question</button><button class="secondary" data-act="practice-menu">Change category</button></div>'
+        `<div class="actions"><button class="primary" data-act="practice-next">${practice.index%5===4?'Start a new portfolio':'Next question'}</button><button class="secondary" data-act="practice-menu">Change category</button></div>`
       : activeTrade(practice.balance,'unlimited',practice.confirmation)+
         '<div class="actions"><button class="secondary" data-act="practice-menu">Change category</button></div>');
   }
   const access=unlimited?.active
-    ? `<p>Pick a category to play. Practice scores stay separate from the daily leaderboard.</p>
+    ? `<p>Pick a category. Each five-question set starts with a fresh $1,000 portfolio.</p>
         <details class="recovery"><summary>Recover your purchase on another device</summary>
         <p>Keep this recovery key somewhere safe. Anyone who has it can activate your purchase.</p>
         <input aria-label="Your Unlimited recovery key" readonly value="${escapeHtml(unlimited.recovery ?? '')}">
@@ -230,7 +236,7 @@ function dailyContent() {
   if (!online && !offlineDeck().length && !daily.trades.length) return '<h2 tabindex="-1">The market is offline</h2><p>Refresh to try the daily again, or play a local round with friends.</p><div class="actions"><button class="secondary" data-page="multi">Pass-and-play</button></div>';
   if (daily.question) return heading(daily.question,daily.index,true)+activeTrade(daily.balance,'daily',daily.confirmation);
   if (daily.index<5) return `<span class="category">ROUND ${daily.index+1} / 5</span><h2 tabindex="-1">${daily.index ? 'Ready for the next prompt?' : 'The opening bell'}</h2>
-    <p>You have 30 seconds and unlimited guesses. A correct answer automatically invests ${cash(orderAmount(daily.balance))}.</p>
+    <p>You have 30 seconds and unlimited guesses. Correct answers grow your whole portfolio.</p>
     <div class="actions"><button class="primary" data-act="open-daily">${daily.index ? 'Start round '+(daily.index+1) : 'Start daily challenge'}</button></div>`;
   const wins = daily.trades.filter(result=>result.kind==='hit').length;
   return `<div class="category">CLOSING BELL</div><h2 tabindex="-1">Daily market closed</h2><div class="result-score">${cash(daily.balance)}</div>
@@ -305,7 +311,7 @@ function ending(rows,review) {
 }
 
 function boardContent() {
-  const best=read('rallybell:v1:best',null);
+  const best=read('rallybell:portfolio:best',null);
   if (!online) {
     const local=best ? renderRanking([{...best,name:'Your device best',place:1}]) : '';
     return `<span class="category">DAILY RANKINGS</span><h2 tabindex="-1">World leaderboard</h2>${local}<p>Shared rankings are unavailable in this preview.</p>`;
@@ -376,10 +382,10 @@ async function openDaily() {
     daily = await api('daily/open',{key,index:daily.index});
     dailyOffset = daily.serverNow-Date.now();
   } else {
-    write('rallybell:v1:deck:'+key,offlineDeck());
+    write(dailyStorage('deck'),offlineDeck());
     daily.deadline = Date.now()+roundTime;
     daily.question = dailyQuestion(daily.index);
-    write('rallybell:v1:daily:'+key,daily);
+    write(dailyStorage('daily'),daily);
   }
   render();
   focusGame();
@@ -445,7 +451,7 @@ async function submitTrade(data) {
     if (!submission) return;
     daily.confirmation=submission.confirmation ?? null;
     if (submission.retry) {
-      write('rallybell:v1:daily:'+key,daily);
+      write(dailyStorage('daily'),daily);
       showRetry();
       return;
     }
@@ -456,7 +462,7 @@ async function submitTrade(data) {
       daily.question=null;
       daily.deadline=null;
     }
-    write('rallybell:v1:daily:'+key,daily);
+    write(dailyStorage('daily'),daily);
   }
   if (daily.confirmation) {
     render();
@@ -465,8 +471,8 @@ async function submitTrade(data) {
   }
   const result=daily.trades[index];
   if (!result) return;
-  if (daily.index===5 && daily.balance>(read('rallybell:v1:best',null)?.balance ?? -1)) {
-    write('rallybell:v1:best',{balance:daily.balance});
+  if (daily.index===5 && daily.balance>(read('rallybell:portfolio:best',null)?.balance ?? -1)) {
+    write('rallybell:portfolio:best',{balance:daily.balance});
   }
   dailyReveal={result,question,index};
   render();
@@ -684,6 +690,7 @@ function draw(now) {
 
 function drawQuote(now) {
   const {chart,start,gain,tier}=quoteChart;
+  const returns=chart.dataset.legacy==='true'?legacyTiers:tiers;
   const width=chart.clientWidth,height=chart.clientHeight;
   if (!width || !height) return;
   const scale=devicePixelRatio||1;
@@ -704,7 +711,7 @@ function drawQuote(now) {
   const reached=tier<0 ? -1 : Math.min(tier,Math.floor((elapsed-380)/285));
   ctx.font='600 11px ui-monospace,monospace';
   ctx.textBaseline='middle';
-  for (const [index,level] of tiers.entries()) {
+  for (const [index,level] of returns.entries()) {
     const line=y(index);
     ctx.strokeStyle=index<=reached?'#557451':'#293c42';
     ctx.beginPath(); ctx.moveTo(axis,line); ctx.lineTo(width-8,line); ctx.stroke();
@@ -752,7 +759,7 @@ function drawQuote(now) {
   ctx.beginPath();ctx.arc(...last,3.5,0,2*Math.PI);ctx.fillStyle=stroke;ctx.fill();
 
   const meter=chart.parentElement.querySelector('.quote-meter');
-  meter.textContent=complete?rvalue(gain)+'%':reached>=0?'+'+tiers[reached].gain+'%':'Calculating…';
+  meter.textContent=complete?rvalue(gain)+'%':reached>=0?'+'+returns[reached].gain+'%':'Calculating…';
   if (complete && !quoteChart.complete) {
     game.classList.remove('is-settling');
     rail.classList.remove('is-settling');
