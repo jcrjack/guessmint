@@ -93,9 +93,13 @@ input::placeholder{color:#a0b2b5}
 .category-card:not(:disabled):hover{border-color:var(--green);background:#21392b}
 .category-card:disabled{opacity:.85}
 .recovery{margin-top:16px}.recovery summary{cursor:pointer;color:var(--text);font-weight:650}.recovery input{margin:8px 0}
+.curio-brand{position:relative;width:152px;height:44px;overflow:hidden;border-radius:7px;background:#f5efe5}
+.curio-brand img{position:absolute;left:50%;top:50%;width:214px;max-width:none;height:auto;transform:translate(-50%,-50%)}
 @media(max-width:600px){
   .top-inner{height:auto;grid-template-columns:1fr auto;gap:5px;padding-block:8px}
   .top nav{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
   .top nav button{min-height:44px;font-size:.875rem;padding-inline:2px}
   .help{grid-row:1;grid-column:2}
+  .curio-brand{width:126px;height:38px}
+  .curio-brand img{width:177px}
 }
