@@ -6,6 +6,7 @@ const rail = byId('rail');
 const memory = new Map();
 const invite = new URL(location.href).searchParams.get('room')?.toUpperCase().slice(0,5) ?? '';
 const unlimitedLink=new URL(location.href).searchParams.get('unlimited');
+const prefilledPromo=new URL(location.href).searchParams.get('promo')?.slice(0,32) ?? '';
 const checkoutReturn=unlimitedLink==='return';
 let page=checkoutReturn||unlimitedLink==='1'?'unlimited':invite?'multi':'daily';
 let unlimited=null;
@@ -214,12 +215,14 @@ function unlimitedContent() {
   }
   const access=unlimited?.active
     ? `<p>Pick a category. Each five-question set starts with a fresh $1,000 portfolio.</p>
-        <details class="recovery"><summary>Recover your purchase on another device</summary>
-        <p>Keep this recovery key somewhere safe. Anyone who has it can activate your purchase.</p>
+        <details class="recovery"${checkoutReturn?' open':''}><summary>Save your recovery key</summary>
+        <p>Save this key to restore access if you change devices or browsers. Keep it private.</p>
         <input aria-label="Your Unlimited recovery key" readonly value="${escapeHtml(unlimited.recovery ?? '')}">
         <div class="actions"><button class="secondary" data-act="copy-recovery">Copy recovery key</button></div></details>`
     : `<p>Play category packs whenever you like and unlock more online multiplayer matches.</p>
       <div class="actions">${online&&unlimited?.enabled?'<button class="primary" data-act="checkout">Unlock Unlimited · £4.99 one-off</button>':'<span class="muted">Checkout is currently unavailable.</span>'}</div>
+      ${online&&unlimited?.promoAvailable?`<details class="recovery"${prefilledPromo?' open':''}><summary>Have a discount code?</summary>
+        <form data-form="promo"><label for="promo-code">Discount code</label><input id="promo-code" name="code" value="${escapeHtml(prefilledPromo)}" required maxlength="32" autocapitalize="characters" autocomplete="off" aria-describedby="status"><div class="actions"><button class="secondary" type="submit">Apply code and open checkout</button></div></form></details>`:''}
       ${checkoutReturn?'<p>We’ll unlock your packs as soon as Stripe confirms payment.</p><div class="actions"><button class="secondary" data-act="check-payment">Check payment status</button></div>':''}
       ${online?'<details class="recovery"><summary>Already purchased? Restore access</summary><form data-form="restore"><label for="restore-key">Recovery key</label><input id="restore-key" name="code" required maxlength="40" autocomplete="off"><div class="actions"><button class="secondary" type="submit">Restore Unlimited</button></div></form></details>':''}`;
   return `<span class="category">CATEGORY PRACTICE</span><h2 tabindex="-1">Guessmint Unlimited</h2><div class="category-grid">${options}</div>${access}
@@ -228,6 +231,13 @@ function unlimitedContent() {
 
 async function getUnlimited() {
   if (online) unlimited=await api('unlimited');
+}
+
+async function openCheckout(code) {
+  const attempt=await api('unlimited/checkout',code?{code}:{});
+  const url=new URL(attempt.url);
+  if (url.protocol!=='https:' || url.hostname!=='buy.stripe.com') throw new Error('Could not reach checkout.');
+  location.assign(url.href);
 }
 
 function dailyContent() {
@@ -538,6 +548,12 @@ game.addEventListener('submit',event=>{
   void doing(async ()=>{
     switch (form.dataset.form) {
       case 'daily': case 'online': case 'unlimited': await transact(false); break;
+      case 'promo': {
+        const code=values.code.trim();
+        if (!code) throw new Error('Enter a discount code.');
+        await openCheckout(code);
+        break;
+      }
       case 'restore': await api('unlimited/restore',{code:values.code}); await getUnlimited(); render(); focusGame(); break;
       case 'create': case 'join': {
         const action = form.dataset.form;
@@ -567,13 +583,7 @@ document.addEventListener('click',event=>{
   void doing(async ()=>{
     switch(button.dataset.act) {
       case 'pass': await transact(true); break;
-      case 'checkout': {
-        const attempt=await api('unlimited/checkout',{});
-        const url=new URL(attempt.url);
-        if (url.protocol!=='https:' || url.hostname!=='buy.stripe.com') throw new Error('Could not reach checkout.');
-        location.assign(url.href);
-        break;
-      }
+      case 'checkout': await openCheckout(); break;
       case 'check-payment': await getUnlimited(); render(); focusGame(); break;
       case 'copy-recovery': await navigator.clipboard.writeText(unlimited.recovery); note('Recovery key copied.'); break;
       case 'practice-start':
