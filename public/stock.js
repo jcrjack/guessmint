@@ -90,7 +90,7 @@ function stockRound(session,challenge) {
     const x=index=>left+index*(right-left)/last;
     const y=value=>Math.max(top,Math.min(bottom,bottom-(value-bounds.min)*(bottom-top)/(bounds.max-bounds.min)));
     ctx.fillStyle='#dbeac612';ctx.fillRect(x(stockRevealIndex),top,right-x(stockRevealIndex),bottom-top);
-    ctx.font='11px ui-monospace, monospace';ctx.textBaseline='middle';
+    ctx.font='600 11px Nunito, system-ui, sans-serif';ctx.textBaseline='middle';
     for(let i=0;i<=4;i++){
       const value=bounds.min+i*(bounds.max-bounds.min)/4;
       ctx.strokeStyle='#544f45';ctx.fillStyle='#e1dccf';ctx.beginPath();
@@ -193,5 +193,6 @@ function stockRound(session,challenge) {
     plot();
   });
   resize.observe(canvas);
+  document.fonts.ready.then(()=>{if(canvas.isConnected)plot();});
   if(session.result)reveal();else plot();
 }

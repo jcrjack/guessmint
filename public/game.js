@@ -779,7 +779,7 @@ function drawQuote(now) {
   const span=width-axis-15;
   const y=index=>height-28-(index+1)*(height-45)/7;
   const reached=tier<0 ? -1 : Math.min(tier,Math.floor((elapsed-380)/285));
-  ctx.font='600 11px ui-monospace,monospace';
+  ctx.font='600 11px Nunito, system-ui, sans-serif';
   ctx.textBaseline='middle';
   for (const [index,level] of returns.entries()) {
     const line=y(index);
