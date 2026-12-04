@@ -35,6 +35,7 @@ export function dateKey(time = Date.now()) {
 }
 
 export function dailyEdition(key) {
+  if (key>=generalDailyStart) return 'general';
   return key>='2026-12-04' ? 'portfolio' : 'rally1';
 }
 
@@ -45,7 +46,7 @@ export function midnight(key) {
 
 export const localPool = prompts.filter(question => question.id.startsWith('local-'));
 const replacedPrompts = new Set(['symbols','rally-elements','rally-periodic-metal','borders','world','london','banks','orbits','cluedo','types','element']);
-export const competitivePool = prompts.filter(question=>!question.id.startsWith('local-')&&!question.id.startsWith('bonus-')&&!question.rule&&question.groups.flat().length>=8&&!replacedPrompts.has(question.id));
+export const competitivePool = prompts.filter(question=>!/^(local|bonus|daily-general)-/.test(question.id)&&!question.rule&&question.groups.flat().length>=8&&!replacedPrompts.has(question.id));
 
 export function shuffled(seed,pool=competitivePool) {
   let state = Array.from(seed).reduce((hash,c) => Math.imul(hash ^ c.charCodeAt(0),16777619) >>> 0,2166136261);
@@ -58,6 +59,44 @@ export function shuffled(seed,pool=competitivePool) {
   return order;
 }
 
+const generalDailyStart='2026-12-04';
+const openingGeneralDeck=['daily-general-south-america','daily-general-shrek','daily-general-world-cup','daily-general-nuts','daily-general-human-senses'];
+const generalPools=new Map();
+for (const question of prompts.filter(question=>question.id.startsWith('daily-general-'))) {
+  if (!generalPools.has(question.category)) generalPools.set(question.category,[]);
+  generalPools.get(question.category).push(question);
+}
+const generalCategories=Array.from(generalPools,([id,questions])=>{
+  const first=questions.find(question=>openingGeneralDeck.includes(question.id));
+  const rest=shuffled('general/questions/'+id,questions.filter(question=>question!==first));
+  return {id,order:first?[first.id,...rest]:rest,used:0};
+});
+const generalByCategory=new Map(generalCategories.map(category=>[category.id,category]));
+const generalCalendar=[];
+let previousGeneralCategories=new Set();
+
+function generalDailyDeck(key) {
+  if (!generalCategories.length) return [];
+  const target=Math.floor((Date.parse(key+'T00:00:00Z')-Date.parse(generalDailyStart+'T00:00:00Z'))/86400000);
+  while (generalCalendar.length<=target) {
+    const day=generalCalendar.length;
+    const categories=day===0
+      ? openingGeneralDeck.map(id=>prompts.find(question=>question.id===id).category)
+      : shuffled('general/categories/'+day,generalCategories)
+          .filter(id=>!previousGeneralCategories.has(id))
+          .sort((a,b)=>generalByCategory.get(a).used-generalByCategory.get(b).used)
+          .slice(0,5);
+    previousGeneralCategories=new Set(categories);
+    generalCalendar.push(categories.map(id=>{
+      const category=generalByCategory.get(id);
+      const question=category.order[category.used%category.order.length];
+      category.used++;
+      return question;
+    }));
+  }
+  return generalCalendar[target] ?? [];
+}
+
 const dailyLanes = [
   ['Film','TV','Music','Books','Art'],
   ['Geography','History'],
@@ -67,9 +106,9 @@ const dailyLanes = [
 ];
 
 export function dailyDeck(key) {
+  if (key>=generalDailyStart) return generalDailyDeck(key);
   if (!competitivePool.length) return [];
   if (key==='2026-12-03') return ['rally-harry-films','rally-south-america','rally-prem-2425','rally-elements-all','rally-phonetic'];
-  if (key==='2026-12-04') return ['extra-canada-provinces','rally-euro-2024','rally-blood','rally-zodiac','extra-pixar-teens'];
   const day = Math.floor((Date.parse(key+'T00:00:00Z')-Date.UTC(2026,11,3))/86400000);
   const carousel = dailyLanes.map((categories,index) => {
     const pool = competitivePool.filter(question=>categories.includes(question.category) &&
@@ -210,7 +249,8 @@ export function resolveSubmission(id,balance,deadline,confirmation,data,now,hist
 
 export function questionInventory() {
   const counts=competitivePool.map(question=>({count:question.groups.flat().length,open:!!question.rule}));
-  return {competitive:counts.length,local:localPool.length,
+  return {daily:generalCategories.reduce((total,category)=>total+category.order.length,0),
+    competitive:counts.length,local:localPool.length,
     listed:counts.reduce((total,item)=>total+item.count,0),open:counts.filter(item=>item.open).length};
 }
 

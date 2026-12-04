@@ -40,7 +40,8 @@ function write(storageKey,value) {
 }
 
 function dailyStorage(kind) {
-  return dailyEdition(key)==='rally1' ? 'rallybell:v1:'+kind+':'+key : 'rallybell:portfolio:'+kind+':'+key;
+  const edition=dailyEdition(key);
+  return 'rallybell:'+(edition==='rally1'?'v1':edition)+':'+kind+':'+key;
 }
 
 function readDaily() {
@@ -341,7 +342,7 @@ function render() {
     '<div class="status" id="status" role="status"></div>';
   renderRail();
   byId('question-count').textContent=inventory.competitive
-    ? `${inventory.competitive} daily and online prompts · ${inventory.local} pass-and-play prompts`
+    ? `${inventory.daily} daily prompts · ${inventory.competitive} online multiplayer prompts`
     : '';
   const chart=byId('quote-chart');
   quoteChart=chart ? {chart,start:performance.now(),gain:Number(chart.dataset.gain),tier:Number(chart.dataset.tier)} : null;
@@ -804,7 +805,8 @@ setInterval(async ()=>{
     key=today;dailyReveal=null;
     daily=online ? await api('daily').catch(()=>readDaily()) : readDaily();
     dailyOffset=daily.serverNow ? daily.serverNow-Date.now() : 0;
-    if(page==='daily')render();
+    if(page==='board' && online) board=await api('board').catch(()=>({leaders:[],total:0,you:null}));
+    if(page==='daily' || page==='board') render();
   }
   if (polling || busy || !room || page!=='multi')return;
   const code=room.code;
