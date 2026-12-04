@@ -1,4 +1,5 @@
 import { answerChoices, dailyDeck, dailyEdition, dateKey, legacyTiers, midnight, publicPrompt, questionInventory, rank, resolveSubmission, roundTime, shuffled, startingCash, tiers, localPool } from './market.js';
+import { showStockGame } from './stock.js';
 
 const byId = id => document.getElementById(id);
 const game = byId('game');
@@ -8,7 +9,8 @@ const invite = new URL(location.href).searchParams.get('room')?.toUpperCase().sl
 const unlimitedLink=new URL(location.href).searchParams.get('unlimited');
 const prefilledPromo=new URL(location.href).searchParams.get('promo')?.slice(0,32) ?? '';
 const checkoutReturn=unlimitedLink==='return';
-let page=checkoutReturn||unlimitedLink==='1'?'unlimited':invite?'multi':'daily';
+const requestedGame=new URL(location.href).searchParams.get('game');
+let page=checkoutReturn||unlimitedLink==='1'?'unlimited':invite?'multi':requestedGame==='stock'?'stock':requestedGame==='daily'?'daily':'games';
 let unlimited=null;
 let practice=null;
 const categoryNames={geography:'Geography',sports:'Sports','films-tv':'Films & TV',gaming:'Gaming'};
@@ -335,22 +337,40 @@ function boardContent() {
     <div class="actions"><button class="secondary" data-page="daily">Daily challenge</button></div>`;
 }
 
+const gameCatalog=[
+  {page:'daily',title:'Daily Market',category:'TRIVIA',detail:'Find a rare answer and grow your portfolio in five rounds.',action:'Play daily'},
+  {page:'stock',title:'Stock Graph',category:'DRAWING GAME',detail:'Finish a price chart and see how closely your line tracks the actual trend.',action:'Play Stock Graph'}
+];
+
+function gamesContent() {
+  return '<div class="game-catalog">'+gameCatalog.map(card=>`<article class="catalog-card">
+    <div class="catalog-art ${card.page}" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="catalog-body"><span class="micro">${card.category}</span><h2 tabindex="-1">${card.title}</h2><p>${card.detail}</p>
+    <button class="primary" data-page="${card.page}">${card.action}</button></div></article>`).join('')+'</div>';
+}
+
 function render() {
   const extra = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
-  byId('edition').textContent = page==='daily' ? 'THE DAILY MARKET / '+extra : page==='multi' ? 'MULTIPLAYER MARKET' : page==='unlimited' ? 'CATEGORY PRACTICE' : 'THE DAILY LEADERBOARD';
+  document.body.dataset.mode=page;
+  const isCatalog=page==='games';
+  const isStock=page==='stock';
+  byId('title').innerHTML=isCatalog?'Play something<br><em>curious.</em>':'RARE PICKS.<br><em>BIG RETURNS.</em>';
+  byId('edition').textContent = isCatalog?'CURIO GAMES':page==='daily' ? 'THE DAILY MARKET / '+extra : page==='multi' ? 'MULTIPLAYER MARKET' : page==='unlimited' ? 'CATEGORY PRACTICE' : 'THE DAILY LEADERBOARD';
   const total=Object.values(unlimited?.categories ?? {}).reduce((sum,count)=>sum+count,0);
-  byId('tagline').textContent = page==='multi' ? 'Open a market with friends and see who can build the biggest portfolio.'
+  byId('tagline').textContent = isCatalog?'Play a daily challenge, or compete with friends.'
+    : page==='multi' ? 'Open a market with friends and see who can build the biggest portfolio.'
     : page==='unlimited' && total ? `${total} questions across four categories. Pick a pack and play at your own pace.`
     : 'Invest in an answer. The rarer the pick, the bigger the return.';
   byId('chart-label').textContent = page==='daily' && daily.index===5 ? 'MARKET CLOSED' : 'MARKET OPEN';
   document.querySelectorAll('nav [data-page]').forEach(button=> {
-    if(button.dataset.page===page) button.setAttribute('aria-current','page');
+    if(button.dataset.page===(isStock?'games':page)) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   });
-  game.innerHTML = (opening ? '<h2 tabindex="-1">Opening the market</h2>' :
+  game.innerHTML = (isCatalog?gamesContent():isStock?'<div id="stock-game"></div>':opening ? '<h2 tabindex="-1">Opening the market</h2>' :
     ({daily:dailyContent,multi:()=>room?onlineContent():local?localContent():multiplayerHome(),board:boardContent,unlimited:unlimitedContent}[page])())+
     '<div class="status" id="status" role="status"></div>';
-  renderRail();
+  if (isStock && !opening) showStockGame(byId('stock-game'),{api,day:key,unlimited:unlimited?.active,escape:escapeHtml});
+  if (!isCatalog && !isStock) renderRail();
   byId('question-count').textContent=inventory.competitive
     ? `${inventory.daily} daily prompts · ${inventory.competitive} online multiplayer prompts`
     : '';
@@ -365,6 +385,7 @@ function render() {
 async function navigate(next) {
   if (next==='unlimited' && page==='unlimited') practice=null;
   page = next;
+  if (page==='stock' && online) await getUnlimited().catch(()=>{});
   if (page==='multi' && online && !room) await loadMultiplayerAccess();
   if (page==='unlimited' && online) await getUnlimited().catch(()=>{});
   if (page==='board' && online) board=await api('board').catch(()=>({leaders:[],total:0,you:null}));
@@ -606,8 +627,10 @@ document.addEventListener('click',event=>{
       }
       case 'share': {
         const squares = daily.trades.map(trade=>({hit:'🟩',miss:'🟥',pass:'⬜',timeout:'⬜'}[trade.kind])).join('');
+        const link = new URL('./',location.href);
+        link.searchParams.set('game','daily');
         await share(`Curio · ${key}\n${cash(daily.balance)} (${rvalue(portfolioReturn(daily.balance))}%) ${squares}\nBeat my portfolio.`,
-          online ? new URL('./',location.href).href : '');
+          online ? link.href : '');
         break;
       }
       case 'start': receiveRoom(await api('room/start?code='+room.code,{})); focusGame(); break;
@@ -628,7 +651,7 @@ document.addEventListener('click',event=>{
 game.addEventListener('input',event=>{
   if (event.target.id==='answer') event.target.removeAttribute('aria-invalid');
 });
-byId('help').addEventListener('click',()=>byId('rules').showModal());
+byId('help').addEventListener('click',()=>byId(page==='stock'?'stock-rules':'rules').showModal());
 
 function tick() {
   const dailyClock = byId('daily-clock');
@@ -816,7 +839,7 @@ setInterval(async ()=>{
     daily=online ? await api('daily').catch(()=>readDaily()) : readDaily();
     dailyOffset=daily.serverNow ? daily.serverNow-Date.now() : 0;
     if(page==='board' && online) board=await api('board').catch(()=>({leaders:[],total:0,you:null}));
-    if(page==='daily' || page==='board') render();
+    if(page==='daily' || page==='board' || page==='stock') render();
   }
   if (polling || busy || !room || page!=='multi')return;
   const code=room.code;

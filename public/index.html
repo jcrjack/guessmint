@@ -2,9 +2,9 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#11151a">
-<meta name="description" content="Curio is a daily general knowledge game. Invest in answers, find rare picks and compete with friends.">
-<title>Curio | Daily Trivia Game</title>
+<meta name="theme-color" content="#f5efe5">
+<meta name="description" content="Play daily games on Curio. Find rare answers, draw stock charts and compete with friends.">
+<title>Curio | Daily Games</title>
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="stylesheet" href="styles.css">
 <script type="module" src="game.js"></script>
@@ -12,7 +12,7 @@
 <body>
 <header class="top"><div class="wrap top-inner">
 <a href="./" class="brand curio-brand" aria-label="Curio home"><img src="curio-logo.jpg" alt="" width="640" height="320"></a>
-<nav aria-label="Game modes"><button data-page="daily" aria-current="page">Daily</button><button data-page="multi">Multiplayer</button><button data-page="unlimited">Unlimited</button><button data-page="board">Rankings</button></nav>
+<nav aria-label="Game modes"><button data-page="games" aria-current="page">Games</button><button data-page="daily">Daily</button><button data-page="multi">Multiplayer</button><button data-page="unlimited">Unlimited</button><button data-page="board">Rankings</button></nav>
 <button id="help" class="help" type="button" aria-haspopup="dialog"><span aria-hidden="true">?</span><span class="help-label"> How to play</span></button>
 </div></header>
 <main class="wrap">
@@ -36,6 +36,11 @@
 <li>Finish with the biggest portfolio. Play the same daily questions as everyone else, or start a separate room with friends.</li>
 </ol>
 <p>A close spelling can open a “Did you mean?” prompt. Confirm a suggestion or keep your answer. A suggestion only counts once you confirm it. Wrong guesses are free. Try as many answers as you like before the clock runs out. Timeouts leave your portfolio unchanged. Rarity starts with an estimate. When there are enough past results, it uses how often players picked each answer. Returns stay fixed for the same daily challenge or room.</p>
+</dialog>
+<dialog id="stock-rules" aria-labelledby="stock-rules-title">
+<form method="dialog"><button class="close" type="submit" aria-label="Close instructions">×</button></form>
+<h2 id="stock-rules-title">How to play Stock Graph</h2>
+<p>Draw from the end of the visible line all the way to the right edge. Then reveal the hidden line and see your accuracy score out of 100.</p>
 </dialog>
 <noscript><p class="wrap">Enable JavaScript to play Curio.</p></noscript>
 </body>
