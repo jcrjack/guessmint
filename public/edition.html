@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5efe5">
+<meta name="description" content="Play daily games on Cureo. Find rare answers, draw stock charts and compete with friends.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cureo">
+<meta property="og:title" content="Cureo · Daily games with friends">
+<meta property="og:description" content="Find rare trivia answers, build a portfolio or finish the missing stock chart. Challenge a friend to beat your score.">
+<meta property="og:image" content="https://cureo.uk/cureo-logo.jpg">
+<meta property="og:image:width" content="960">
+<meta property="og:image:height" content="480">
+<meta property="og:image:alt" content="The black Cureo wordmark and symbol on a cream background">
+<meta name="twitter:card" content="summary_large_image">
+<title>Cureo | Daily Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..800&display=swap">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="edition.css">
+<script type="module" src="game.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap top-inner">
+<a href="edition.html" class="brand curio-brand" aria-label="Cureo home"><img src="cureo-logo.jpg" alt="" width="640" height="320"></a>
+<nav aria-label="Game modes"><button data-page="games" aria-current="page">Games</button><button data-page="daily">Daily</button><button data-page="multi">Multiplayer</button><button data-page="unlimited">Unlimited</button><button data-page="board">Rankings</button></nav>
+<button id="help" class="help" type="button" aria-haspopup="dialog"><span aria-hidden="true">?</span><span class="help-label"> How to play</span></button>
+</div></header>
+<main class="wrap">
+<section class="shelf" aria-label="Games collection">
+<div class="dateline"><button class="collection-share" data-act="share-curio">Share games ↗</button><time id="edition-date"></time></div>
+<section class="feature"><div class="intro"><span class="kicker">Daily trivia</span><h1>Daily <br>Market<span>.</span></h1><p>Five questions. Thirty seconds each. How much is your rarest answer worth?</p><button class="play" data-page="daily">Play Daily Market <b aria-hidden="true">↗</b></button></div>
+<div class="tabletop" aria-hidden="true"><div class="slip back"></div><div class="slip middle"></div><div class="slip face"><div class="rim"><small>DAILY MARKET</small><strong>?</strong><small>TRIVIA</small></div></div><div class="chip first">$</div><div class="chip second">$</div></div></section>
+<div class="listing-title"><h2>More to play</h2></div><div class="listing"><button data-page="currency" class="shelf-row"><span aria-hidden="true" class="tile plot"><i></i></span><span class="row-copy"><small>Daily drawing game</small><strong>Currency Graph</strong><span>Sketch the missing stretch of a real exchange rate.</span></span><b class="arrow" aria-hidden="true">↗</b></button><button data-page="multi" class="shelf-row"><span aria-hidden="true" class="tile pips">⚂</span><span class="row-copy"><small>Multiplayer quiz</small><strong>General Knowledge</strong><span>Open a room and play against your friends.</span></span><b class="arrow" aria-hidden="true">↗</b></button><a href="/trolley-trouble/" class="shelf-row"><span aria-hidden="true" class="tile aisle"><i></i></span><span class="row-copy"><small>Arcade</small><strong>Trolley Trouble</strong><span>Outlast rival trolleys across 29 supermarket aisles.</span></span><b class="arrow" aria-hidden="true">↗</b></a><button data-page="stock" class="shelf-row"><span aria-hidden="true" class="tile quote">%</span><span class="row-copy"><small>Practice</small><strong>Stock Graph</strong><span>Try a stock prediction with a simulated chart.</span></span><b class="arrow" aria-hidden="true">↗</b></button></div></section><script>document.getElementById("edition-date").textContent=new Intl.DateTimeFormat("en-GB",{weekday:"long",day:"numeric",month:"long"}).format(new Date())</script><section class="hero">
+<div class="hero-content"><div class="eyebrow" id="edition">THE DAILY MARKET</div><h1 id="title">RARE PICKS.<br><em>BIG RETURNS.</em></h1><p id="tagline">Invest in an answer. The rarer the pick, the bigger the return.</p><div id="home-actions" class="home-actions" hidden></div></div>
+<div class="visual" aria-hidden="true"><canvas id="market-chart"></canvas><span class="open-label" id="chart-label">MARKET OPEN</span></div>
+</section>
+<div class="desk">
+<section id="game" class="game" aria-label="Game"></section>
+<aside id="rail" class="rail" aria-label="Portfolio and returns"></aside>
+</div>
+</main>
+<footer class="wrap footer"><span>Cureo</span><span id="question-count"></span></footer>
+<dialog id="rules" aria-labelledby="rules-title">
+<form method="dialog"><button class="close" type="submit" aria-label="Close instructions">×</button></form>
+<div class="eyebrow">THE RULES</div><h2 id="rules-title">How to play</h2>
+<ol>
+<li>Start with $1,000 in simulated cash. Each market has five general-knowledge prompts. You have 30 seconds from the moment each question appears.</li>
+<li>Every correct answer grows your whole portfolio. You can sit out and keep your balance.</li>
+<li>Familiar picks earn 10%. The rarest picks earn 100%, doubling your portfolio. You see the tier and return once your answer is settled.</li>
+<li>Finish with the biggest portfolio. Play the same daily questions as everyone else, or start a separate room with friends.</li>
+</ol>
+<p>A close spelling can open a “Did you mean?” prompt. Confirm a suggestion or keep your answer. A suggestion only counts once you confirm it. Wrong guesses are free. Try as many answers as you like before the clock runs out. Timeouts leave your portfolio unchanged. Rarity starts with an estimate. When there are enough past results, it uses how often players picked each answer. Returns stay fixed for the same daily challenge or room.</p>
+</dialog>
+<dialog id="stock-rules" aria-labelledby="stock-rules-title">
+<form method="dialog"><button class="close" type="submit" aria-label="Close instructions">×</button></form>
+<h2 id="stock-rules-title">How to play the chart game</h2>
+<p>Draw from the end of the visible line all the way to the right edge. Then reveal the hidden line and see your accuracy score out of 100.</p>
+</dialog>
+<noscript><p class="wrap">Enable JavaScript to play Cureo.</p></noscript>
+</body>
+</html>

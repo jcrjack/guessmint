@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Cureo · Design comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8ded0;color:#24211e;font:500 15px/1.4 system-ui,sans-serif}main{display:grid;grid-template-columns:1fr 1fr;gap:2px;min-height:100vh}section{min-width:0;display:flex;flex-direction:column}header{height:50px;flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:0 clamp(8px,2vw,25px);background:#24211e;color:#f7f2e9}h2{font-size:1rem;margin:0}a{color:inherit;font-size:.84rem;text-underline-offset:3px}.viewport{position:relative;overflow:hidden;height:calc(100vh - 50px);height:calc(100dvh - 50px);background:#f7f2e9}iframe{position:absolute;top:0;left:0;border:0;width:100%;height:100%;transform-origin:0 0}@media(max-width:600px){header{height:54px;align-items:flex-start;justify-content:center;flex-direction:column;gap:0}a{font-size:.73rem}.viewport{height:calc(100dvh - 54px)}}
+</style></head><body><main aria-label="Cureo design comparison">
+<section><header><h2>Original</h2><a href="./" target="_blank" rel="noopener">Full size ↗</a></header><div class="viewport"><iframe title="Original Cureo website" src="./"></iframe></div></section>
+<section><header><h2>Redesign</h2><a href="edition.html" target="_blank" rel="noopener">Full size ↗</a></header><div class="viewport"><iframe title="Redesigned Cureo website" src="edition.html"></iframe></div></section>
+</main><script>
+const observer=new ResizeObserver(entries=>{
+  for(const entry of entries){
+    const {width,height}=entry.contentRect;
+    const target=window.innerWidth<=600?390:1000;
+    const scale=Math.min(1,width/target);
+    if(!scale)continue;
+    const frame=entry.target.querySelector('iframe');
+    frame.style.width=width/scale+'px';
+    frame.style.height=height/scale+'px';
+    frame.style.transform='scale('+scale+')';
+  }
+});
+document.querySelectorAll('.viewport').forEach(element=>observer.observe(element));
+</script></body></html>
