@@ -1,3 +1,15 @@
 [build]
 publish = "public"
 functions = "netlify/functions"
+
+[[redirects]]
+from = "/api/currency"
+to = "/.netlify/functions/currency"
+status = 200
+force = true
+
+[[redirects]]
+from = "/api/*"
+to = "https://back-it-daily-market.exoticpenny8.chatgpt.site/api/:splat"
+status = 200
+force = true
