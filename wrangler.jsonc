@@ -2,6 +2,8 @@
   "name": "cureo",
   "main": "cloudflare/worker.js",
   "compatibility_date": "2025-09-01",
+  "durable_objects": {"bindings":[{"name":"CHARTS","class_name":"MarketDay"}]},
+  "migrations": [{"tag":"v1-charts","new_sqlite_classes":["MarketDay"]}],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

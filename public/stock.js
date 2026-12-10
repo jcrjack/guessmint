@@ -1,29 +1,12 @@
+import {reviewStocks} from './chart-review.js';
 import {currencyBounds,stockBounds,stockRevealIndex,stockSamples,stockScore} from './stock-rules.js';
 
-const practiceCurves=[
-  [0,3,-2,7,13,10,17,25,18,31,29,43],
-  [0,-7,-3,4,1,14,10,25,38,25,17,23],
-  [0,6,12,9,16,11,2,-9,-14,-5,4,10]
-];
 let stockState;
 const stockFormat=value=>(value>0?'+':'')+Math.round(value)+'%';
-const stockDate=value=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z'));
-
-function stockDemo(day) {
-  const values=practiceCurves[Number(day.slice(-2))%practiceCurves.length];
-  const dates=Array.from({length:stockSamples},(_,i)=>new Date(Date.UTC(2026,0,2)+i*7*86400000).toISOString().slice(0,10));
-  const actual=dates.map((_,i)=>{
-    const location=i*(values.length-1)/(dates.length-1);
-    const index=Math.floor(location);
-    const weight=location-index;
-    return values[index]*(1-weight)+(values[index+1]??values[index])*weight+((i*13)%7-3)*.45;
-  });
-  actual[0]=0;
-  return {symbol:'DEMO',name:'Practice chart',dates,visible:actual.slice(0,stockRevealIndex+1),demo:true,actual};
-}
+const stockDate=value=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'2-digit',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z'));
 
 export function showStockGame(mount,{api,day,unlimited,escape,share,currency=false}) {
-  const session={mount,api,day,unlimited,escape,share,challenge:null,guess:[],result:null};
+  const session={mount,api,day,unlimited,escape,share,challenge:null,guess:[],result:null,scores:[]};
   stockState=session;
   mount.innerHTML=`<h2 tabindex="-1">${currency?'Currency Graph':'Stock Graph'}</h2><p>Loading the daily chart…</p>`;
   void (async ()=>{
@@ -32,13 +15,12 @@ export function showStockGame(mount,{api,day,unlimited,escape,share,currency=fal
       if (stockState!==session || !mount.isConnected) return;
       session.market=market;
       if (market.available && market.challenge) return stockRound(session,market.challenge);
-    } catch {}
-    if (stockState!==session || !mount.isConnected) return;
-    if(currency) {
-      mount.innerHTML='<h2 tabindex="-1">Currency Graph</h2><p>Today’s exchange-rate chart is temporarily unavailable. Try again shortly.</p><div class="actions"><button class="primary" data-page="currency">Retry</button><button class="secondary" data-page="games">Back to games</button></div>';
+    } catch(error) {
+      if(stockState!==session || !mount.isConnected)return;
+      mount.innerHTML='<h2>'+ (currency?'Currency Graph':'Stock Graph')+'</h2><p>'+escape(error.message)+'</p><button class="secondary" data-page="'+(currency?'currency':'stock')+'">Retry</button>';
       return;
     }
-    stockRound(session,stockDemo(day));
+    mount.textContent='Today’s chart is unavailable.';
   })();
 }
 
@@ -49,9 +31,10 @@ function stockRound(session,challenge) {
   session.result=challenge.result??null;
   const sample=challenge.dates;
   const currency=challenge.kind==='currency';
-  mount.innerHTML=`<div class="stock-heading"><div><span class="category">${challenge.demo?'SIMULATED PRACTICE':escape(challenge.symbol)}</span>
+  mount.innerHTML=`<div class="stock-heading"><div><span class="category">${currency?escape(challenge.symbol):'Stock '+(challenge.round+1)+' of 3 · '+escape(challenge.symbol)}</span>
     <h2 tabindex="-1">${escape(challenge.name)}</h2></div><span class="stock-dates">${stockDate(sample[0])} – ${stockDate(sample.at(-1))}</span></div>
-    <p>${currency?'You have one attempt today. Draw the missing exchange rate from the end of the visible line to the right edge.':challenge.demo?'Draw the missing trend through the right edge. This practice chart uses simulated prices.':'Draw the missing price trend from the opening stretch through the latest close in today’s challenge.'}</p>
+    <p>${currency?'How much was €1 worth? Draw the missing exchange rate from the end of the visible line to the right edge.':'Draw the missing price trend from the opening stretch through the latest close in today’s challenge.'}</p>
+    ${challenge.clue?`<details><summary>Read the company clues</summary><p>${escape(challenge.clue.event)} <a href="${escape(challenge.clue.url)}">Product announcement</a></p><p>${escape(challenge.clue.plan)} <a href="${escape(challenge.clue.planSource)}">Investment plan</a></p></details>`:''}
     <div class="stock-chart" role="group" aria-label="Draw the missing trend"><canvas aria-label="Chart with the opening stretch visible"></canvas></div>
     <div class="stock-legend"><span>${currency?'Known rates':'Known prices'}</span><span>Your line</span><span class="actual-key" hidden>${currency?'Actual rates':'Actual prices'}</span></div>
     <details class="stock-keys"><summary>Draw with the keyboard</summary>
@@ -59,7 +42,7 @@ function stockRound(session,challenge) {
       <label for="chart-return">${currency?'Exchange rate':'Return'}</label><input id="chart-return" type="range" step="${currency?'0.00001':'1'}"><button type="button" class="secondary" data-stock="place">Set point</button></div><output></output></details>
     <p class="stock-result" role="status"></p>
     <div class="actions"><button type="button" class="primary" data-stock="submit" disabled>Reveal &amp; score</button><button type="button" class="secondary" data-stock="clear">Clear line</button><button type="button" class="primary" data-stock="share" hidden>Share score</button></div>
-    ${currency?'<small class="stock-source">Source: ECB statistics. Rates quoted per euro. Chart displays selected published observations.</small>':challenge.demo?'':'<small class="stock-source">Split-adjusted daily closes · Twelve Data</small>'}
+    ${currency?'<small class="stock-source">Source: ECB statistics. Rates quoted per euro. Chart displays selected published observations.</small>':'<small class="stock-source">Split-adjusted daily closes · Twelve Data</small>'}
     ${!currency&&!challenge.demo&&session.market?.companies?.length?`<div class="stock-extras"><label for="chart-company">Unlimited company charts</label>
       ${session.unlimited?'<select id="chart-company"></select><button class="secondary" type="button" data-stock="extra">Open chart</button>':'<button class="secondary" data-page="unlimited">Explore Unlimited</button>'}</div>`:''}`;
   const canvas=mount.querySelector('canvas');
@@ -74,6 +57,8 @@ function stockRound(session,challenge) {
   const keyboard=mount.querySelector('.stock-keys');
   const bounds=currency?currencyBounds(challenge.visible):stockBounds(challenge.visible);
   const labelValue=currency?value=>value.toFixed(value>=10?2:4):stockFormat;
+  let pending=false;
+  session.hideCrowd=false;
   const resolution=currency?1e5:10;
   slider.min=bounds.min;
   slider.max=bounds.max;
@@ -113,6 +98,7 @@ function stockRound(session,challenge) {
       ctx.stroke();
     };
     drawLine(challenge.visible,0,'#f5edde');
+    if(!session.hideCrowd)for(const line of session.result?.lines??[])drawLine([initial,...line],stockRevealIndex,'rgba(213,168,237,.35)');
     drawLine([initial,...session.guess],stockRevealIndex,'#f0c787');
     if(session.result)drawLine([initial,...session.result.actual],stockRevealIndex,'#afe593');
   }
@@ -144,13 +130,13 @@ function stockRound(session,challenge) {
     }
   }
   canvas.addEventListener('pointerdown',event=>{
-    if(session.result || (event.pointerType==='mouse' && event.button!==0))return;
+    if(pending || session.result || (event.pointerType==='mouse' && event.button!==0))return;
     canvas.setPointerCapture(event.pointerId);
     drag=null;
     paintPointer(event);
   });
   canvas.addEventListener('pointermove',event=>{
-    if(canvas.hasPointerCapture(event.pointerId)&&!session.result)paintPointer(event);
+    if(canvas.hasPointerCapture(event.pointerId)&&!pending&&!session.result)paintPointer(event);
   });
   canvas.addEventListener('lostpointercapture',()=>{drag=null;});
   function updateKeyboard() {
@@ -158,6 +144,7 @@ function stockRound(session,challenge) {
   }
   keyboard.addEventListener('input',updateKeyboard);
   keyboard.querySelector('button').addEventListener('click',()=>{
+    if(pending||session.result)return;
     marks.set(stockRevealIndex+Number(point.value),Number(slider.value));
     point.value=Math.min(Number(point.max),Number(point.value)+1);
     updateKeyboard();
@@ -170,6 +157,9 @@ function stockRound(session,challenge) {
     shareButton.hidden=false;
     mount.querySelector('.actual-key').hidden=false;
     result.textContent=`${session.result.score}/100 · Typical error ${session.result.average}${currency?'% of the opening rate':' percentage points'}`;
+    bounds.min=Math.min(bounds.min,...session.result.actual);
+    bounds.max=Math.max(bounds.max,...session.result.actual);
+    if(session.result.company)reviewStocks(mount,session,challenge,plot,stockRound);
     plot();
   }
   clear.addEventListener('click',()=>{marks.clear();result.textContent='';updateGuess();});
@@ -177,18 +167,18 @@ function stockRound(session,challenge) {
     const link=new URL('./',location.href);
     link.searchParams.set('game',currency?'currency':'stock');
     const chart=challenge.demo?'Practice chart':challenge.symbol;
-    void session.share(`Curio ${currency?'Currency Graph':'Stock Graph'} · ${chart}\n${session.result.score}/100 · Can you draw a closer line?`,link.href);
+    void session.share(`Cureo ${currency?'Currency Graph':'Stock Graph'} · ${chart}\n${session.result.score}/100 · Can you draw a closer line?`,link.href);
   });
   submit.addEventListener('click',async()=>{
     if(submit.disabled)return;
-    const guess=session.guess;
+    pending=true;clear.disabled=true;
+    const guess=session.guess.slice();
     submit.disabled=true;
     try {
-      session.result=challenge.demo?{...stockScore(challenge.actual,guess),actual:challenge.actual.slice(stockRevealIndex+1),guess}:
-        await session.api(currency?'currency':'stocks/submit',{id:challenge.id,guess});
+      session.result=await session.api(currency?'currency':'stocks/submit?round='+challenge.round,{id:challenge.id,guess});
       session.guess=session.result.guess;
       reveal();
-    } catch(error) { result.textContent=error.message;submit.disabled=false; }
+    } catch(error) { result.textContent=error.message;pending=false;clear.disabled=false;submit.disabled=false; }
   });
   mount.querySelector('[data-stock=extra]')?.addEventListener('click',async event=>{
     const button=event.currentTarget;

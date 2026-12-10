@@ -1,3 +1,4 @@
+import {mixPanel} from './mix.js';
 import { answerChoices, dailyDeck, dailyEdition, dateKey, legacyTiers, midnight, publicPrompt, questionInventory, rank, resolveSubmission, roundTime, shuffled, startingCash, tiers, localPool } from './market.js';
 import { showStockGame } from './stock.js';
 
@@ -203,8 +204,11 @@ function revealMarkup(result,answers) {
     ? (result.corrected ? 'Spelling corrected. ' : '') + '+'+result.gain+(result.legacy?'% on your investment.':'% on your full portfolio.')+
       (result.sample ? ' '+result.previousPicks+' of '+result.sample+' past correct picks chose this answer.' : '')
     : ({miss:'That answer doesn’t fit this prompt.',timeout:'Time ran out before you found a correct answer. Your balance stays the same.'}[result.kind] ?? '');
+  const examples=answers.filter(group=>group.answers?.length);
+  const first=examples[0],last=examples.at(-1);
+  const comparison=first&&last&&first.gain!==last.gain?`<p>One way in: <strong>${escapeHtml(first.answers[0])}</strong> (+${first.gain}%). A higher return: <strong>${escapeHtml(last.answers[0])}</strong> (+${last.gain}%).</p>`:'';
   return `${quoteMarkup(result)}<div class="feedback quote-result ${result.kind}" tabindex="-1"><div class="row"><strong>${headline}</strong><strong class="feedback-delta">${cashChange(result.delta)}</strong></div>
-  ${explanation ? `<p>${explanation}</p>` : ''}</div>${answersMarkup(answers)}`;
+  ${explanation ? `<p>${explanation}</p>` : ''}</div>${comparison}${answersMarkup(answers)}`;
 }
 
 function heading(question,index,timed=false,continuous=false) {
@@ -252,6 +256,7 @@ function unlimitedContent() {
     <section class="unlimited-lobby"><h3>General knowledge lobbies with friends</h3>
       <p>Host a private room or join with a friend’s room code. Everyone answers five general knowledge questions and competes for the highest portfolio. Unlimited lets you keep playing after your free daily match.</p>
       <div class="actions"><button class="secondary" data-page="multi">${unlimited?.active?'Open a lobby':'Try multiplayer'}</button></div></section>
+    ${unlimited?.active?'<details><summary>Play an untimed five-topic mix</summary><div id="mixed-round"></div></details>':''}
     <h3 class="practice-title">Solo category packs</h3><div class="category-grid">${options}</div>${access}
     <div class="actions"><button class="secondary" data-page="games">Back to games</button></div>`;
 }
@@ -275,13 +280,14 @@ function dailyContent() {
   if (daily.question) return heading(daily.question,daily.index,true)+activeTrade(daily.balance,'daily',daily.confirmation);
   if (daily.index<5) return `<span class="category">ROUND ${daily.index+1} / 5</span><h2 tabindex="-1">${daily.index ? 'Ready for the next prompt?' : 'The opening bell'}</h2>
     <p>You have 30 seconds and unlimited guesses. Correct answers grow your whole portfolio.</p>
-    <div class="actions"><button class="primary" data-act="open-daily">${daily.index ? 'Start round '+(daily.index+1) : 'Start daily challenge'}</button></div>`;
+    <div class="actions"><button class="primary" data-act="open-daily">${daily.index ? 'Start round '+(daily.index+1) : 'Start daily challenge'}</button></div><details><summary>Play today’s untimed Daily Mix</summary><div id="mixed-round"></div></details>`;
   const wins = daily.trades.filter(result=>result.kind==='hit').length;
   return `<div class="category">CLOSING BELL</div><h2 tabindex="-1">Daily market closed</h2><div class="result-score">${cash(daily.balance)}</div>
     <p class="return-line">${rvalue(portfolioReturn(daily.balance))}% return · ${wins}/5 correct</p>
     <div class="actions"><button class="primary" data-act="share">Share result</button><button class="secondary" data-page="multi">Play with friends</button></div>
     ${online && !daily.posted ? '<form data-form="post"><div class="field"><label for="leader-name">Nickname for today’s rankings</label><input id="leader-name" name="name" maxlength="18" required></div><div class="actions"><button class="secondary" type="submit">Post to world leaderboard</button></div></form>' : ''}
     ${daily.posted ? '<p class="posted">Your score is on today’s world leaderboard.</p>' : ''}
+    <h3>Today’s untimed mix</h3><div id="mixed-round"></div>
     ${unlimitedOffer()}
     ${reviewMarkup(daily.trades)}`;
 }
@@ -386,9 +392,9 @@ function gamesContent(day,streak) {
     <section class="games-section" aria-labelledby="arcade-section"><h2 id="arcade-section">Arcade</h2>
       <div class="friends-card"><div><h3>Trolley Trouble: Night Shift</h3><p>Knock rival trolleys out of 29 supermarket aisles. Stock up on food power-ups between runs.</p></div>
       <a class="secondary" href="/trolley-trouble/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Trolley Trouble</a></div></section>
-    <section class="games-section" aria-labelledby="coming-section"><h2 id="coming-section">Coming Games</h2>
-      <div class="friends-card coming-card"><div><h3>Stock Graph</h3><p>Draw the missing price trend for real companies. Try a simulated chart while the company-data feed is being set up.</p></div>
-      <button class="secondary" data-page="stock">Try stock practice</button></div></section>`;
+    <section class="games-section" aria-labelledby="coming-section"><h2 id="coming-section">Stock challenge</h2>
+      <div class="friends-card coming-card"><div><h3>Stock Graph</h3><p>Predict three S&amp;P 500 company charts, then compare your lines with other players.</p></div>
+      <button class="secondary" data-page="stock">Open Stock Graph</button></div></section>`;
 }
 
 function render() {
@@ -415,6 +421,8 @@ function render() {
   game.innerHTML = (isCatalog?gamesContent(extra,streak):isStock?'<div id="stock-game"></div>':opening ? '<h2 tabindex="-1">Opening the market</h2>' :
     ({daily:dailyContent,multi:()=>room?onlineContent():local?localContent():multiplayerHome(),board:boardContent,unlimited:unlimitedContent}[page])())+
     '<div class="status" id="status" role="status"></div>';
+  const mixed=byId('mixed-round');
+  if(mixed)mixed.append(mixPanel({day:key,paid:page==='unlimited',read,write,escape:escapeHtml}));
   if (isStock && !opening) showStockGame(byId('stock-game'),{api,day:key,unlimited:unlimited?.active,escape:escapeHtml,share,currency:page==='currency'});
   if (!isCatalog && !isStock) renderRail();
   byId('question-count').textContent=inventory.competitive
