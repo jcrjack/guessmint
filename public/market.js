@@ -1,3 +1,5 @@
+import {calendarQuestions} from './calendar-bank.js';
+import {scheduledQuestions} from './daily-calendar.js';
 import { generalKnowledge } from './general-knowledge.js';
 // List answers in order from the most familiar to the deepest cuts.
 // Each answer group can include spelling variants separated by a pipe.
@@ -23,7 +25,7 @@ export function normalize(value) {
     .replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 }
 
-export const prompts = rawPrompts.concat(generalKnowledge).map(([id,category,text,groups,rule]) => ({
+export const prompts = rawPrompts.concat(generalKnowledge,calendarQuestions).map(([id,category,text,groups,rule]) => ({
   id, category, text, rule,
   groups:groups.map(group => group.split(', ').map(answer => answer.split('|')))
 }));
@@ -107,10 +109,11 @@ const dailyLanes = [
 ];
 
 export function dailyDeck(key) {
+  if (key >= '2026-12-11') return scheduledQuestions(key);
   if (key >= '2026-12-10') {
     const day = Math.floor((Date.parse(key+'T00:00:00Z')-Date.UTC(2026,11,10))/86400000);
     const start = day*5;
-    const order = shuffled('wide-cycle/'+Math.floor(day/localPool.length),localPool);
+    const order = shuffled('wide-cycle/'+Math.floor(day/localPool.length),localPool.filter(q=>!q.id.startsWith('wide-cal-')));
     return Array.from({length:5},(_,i)=>order[(start+i)%order.length]);
   }
   if (key>=generalDailyStart) return generalDailyDeck(key);

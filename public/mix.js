@@ -1,3 +1,4 @@
+import {scheduledQuestions} from './daily-calendar.js';
 import {localPool,shuffled,settle,closeAnswers,answerChoices} from './market.js';
 
 export function mixedDeck(seed){
@@ -11,7 +12,7 @@ export function mixedDeck(seed){
 
 export function mixPanel({day,paid,read,write,escape}){
   const key='cureo:mix:'+(paid?'unlimited':day);
-  const fresh=()=>({deck:mixedDeck(paid?crypto.randomUUID():day),picks:[],reveal:false});
+  const fresh=()=>({deck:paid?mixedDeck(crypto.randomUUID()):day==='2026-12-10'?['wide-planets','wide-primes','wide-states','wide-bond','wide-f1']:scheduledQuestions(day),picks:[],reveal:false});
   let state=read(key,null)??fresh();
   const panel=document.createElement('section');panel.className='group-block';
   function display(){
