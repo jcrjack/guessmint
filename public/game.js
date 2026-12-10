@@ -21,6 +21,7 @@ let key = dateKey();
 let daily = readDaily();
 let room = null;
 let multiplayerAccess=null;
+let roomAccessError='';
 let local = null;
 let board={leaders:[],total:0,you:null};
 let dailyReveal = null;
@@ -84,11 +85,12 @@ function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g,c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
-async function api(path,body) {
-  const response = await fetch('/api/'+path,{method:body?'POST':'GET',cache:'no-store',
+async function api(path,body,signal) {
+  const response = await fetch('/api/'+path,{method:body?'POST':'GET',cache:'no-store',signal,
     headers:{'x-backit-token':browserToken,...(body ? {'content-type':'application/json'} : {})},
     body:body ? JSON.stringify(body) : undefined});
-  const data = await response.json();
+  const data = await response.json().catch(()=>null);
+  if (!data) throw new Error('The game service could not complete this request. Please try again.');
   if (!response.ok) {
     const failure=new Error(data.error ?? 'Could not reach the market.');
     failure.status=response.status;
@@ -285,7 +287,7 @@ function dailyContent() {
 }
 
 function multiplayerHome() {
-  if (online && multiplayerAccess && !multiplayerAccess.available) {
+  if (multiplayerAccess && !multiplayerAccess.available) {
     const canResume=multiplayerAccess.resume;
     return `<div class="category">MULTIPLAYER</div><h2 tabindex="-1">Free match used</h2>
       <p>Your next free multiplayer match opens at midnight UK time.</p>
@@ -294,11 +296,11 @@ function multiplayerHome() {
         <button class="secondary" data-page="daily">Play the daily quiz</button></div>`;
   }
   return `<div class="category">MULTIPLAYER</div><h2 tabindex="-1">General knowledge multiplayer</h2>
-    <p>Host a private lobby or join friends with a code. Play five questions together. Biggest portfolio wins. ${online ? 'One free online match a day.' : 'Share this device to play.'}</p>
-    ${online ? `<div class="room-options"><form class="group-block" data-form="create"><h3>Host a game</h3><div class="field"><label for="host-name">Your nickname</label><input id="host-name" name="name" maxlength="18" required></div><div class="actions"><button class="primary">Create room</button></div></form>
+    <p>Host a private lobby or join friends with a code. Play five questions together. Biggest portfolio wins. ${multiplayerAccess ? 'One free online match a day.' : 'Share this device to play.'}</p>
+    ${multiplayerAccess ? `<div class="room-options"><form class="group-block" data-form="create"><h3>Host a game</h3><div class="field"><label for="host-name">Your nickname</label><input id="host-name" name="name" maxlength="18" required></div><div class="actions"><button class="primary">Create room</button></div></form>
     <form class="group-block" data-form="join"><h3>Join friends</h3><div class="field"><label for="join-code">Room code</label><input id="join-code" name="code" value="${escapeHtml(invite)}" maxlength="5" required></div><div class="field"><label for="join-name">Your nickname</label><input id="join-name" name="name" maxlength="18" required></div><div class="actions"><button class="secondary">Join room</button></div></form></div>`
-    : '<p>Online rooms need a hosted game. Use pass-and-play to compete on this device.</p>'}
-    <form data-form="local"><div class="field"><label for="local-names">Pass-and-play nicknames</label><input id="local-names" name="names" placeholder="e.g. Sam, Charlie, Alex" maxlength="140" required></div><div class="actions"><button class="${online?'secondary':'primary'}">Start pass-and-play</button></div></form>`;
+    : (roomAccessError ? '<p role="status">Could not connect to online rooms.</p><button class="secondary" data-page="multi">Retry connection</button>' : '<p>Checking online room access…</p>')}
+    <form data-form="local"><div class="field"><label for="local-names">Pass-and-play nicknames</label><input id="local-names" name="names" placeholder="e.g. Sam, Charlie, Alex" maxlength="140" required></div><div class="actions"><button class="${multiplayerAccess?'secondary':'primary'}">Start pass-and-play</button></div></form>`;
 }
 
 function onlineContent() {
@@ -430,15 +432,25 @@ async function navigate(next) {
   if (next==='unlimited' && page==='unlimited') practice=null;
   page = next;
   if (page==='stock' && online) await getUnlimited().catch(()=>{});
-  if (page==='multi' && online && !room) await loadMultiplayerAccess();
+  if (page==='multi' && !room) await refreshRoomAccess();
   if (page==='unlimited' && online) await getUnlimited().catch(()=>{});
   if (page==='board' && online) board=await api('board').catch(()=>({leaders:[],total:0,you:null}));
   render();
   focusGame();
 }
 
+async function refreshRoomAccess() {
+  try {
+    await loadMultiplayerAccess();
+    roomAccessError='';
+  } catch {
+    multiplayerAccess=null;
+    roomAccessError='unavailable';
+  }
+}
+
 async function loadMultiplayerAccess() {
-  multiplayerAccess=await api('multiplayer');
+  multiplayerAccess=await api('multiplayer',undefined,AbortSignal.timeout(15000));
   if (multiplayerAccess.room && !multiplayerAccess.available && !room) {
     multiplayerAccess.resume=await api('room/state?code='+multiplayerAccess.room)
       .then(state=>state.phase!=='done').catch(()=>false);
@@ -684,7 +696,7 @@ document.addEventListener('click',event=>{
       case 'leave':
         room=null; local=null;
         write('rallybell:last-room',null);
-        if (online) await loadMultiplayerAccess();
+        await refreshRoomAccess();
         render(); focusGame(); break;
       case 'resume':
         receiveRoom(await api('room/state?code='+multiplayerAccess.room));
@@ -854,24 +866,26 @@ async function start() {
   requestAnimationFrame(draw);
   if (location.protocol.startsWith('http')) {
     try {
-      const connection = await fetch('/api/health',{signal:AbortSignal.timeout(2500)});
+      const connection = await fetch('/api/health',{signal:AbortSignal.timeout(15000)});
       const details=connection.ok ? await connection.json() : null;
       online=!!details?.online;
       if (details?.inventory) inventory=details.inventory;
       if (online) {
-        await loadMultiplayerAccess();
         daily = await api('daily');
         await getUnlimited().catch(()=>{});
         key = daily.key;
         dailyOffset = daily.serverNow-Date.now();
-        const savedRoom = read('rallybell:last-room',null);
-        const resume = !invite || invite===savedRoom ? savedRoom : null;
-        if (resume) {
-          room = await api('room/state?code='+resume).catch(()=>null);
-          if (room) offset=room.serverNow-Date.now();
-        }
       }
     } catch { online=false; }
+  }
+  if (location.protocol.startsWith('http')) {
+    if (page==='multi') await refreshRoomAccess();
+    const savedRoom = read('rallybell:last-room',null);
+    const resume = !invite || invite===savedRoom ? savedRoom : null;
+    if (resume) {
+      room = await api('room/state?code='+resume).catch(()=>null);
+      if (room) offset=room.serverNow-Date.now();
+    }
   }
   opening=false;
   render();

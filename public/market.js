@@ -1,3 +1,4 @@
+import { generalKnowledge } from './general-knowledge.js';
 // List answers in order from the most familiar to the deepest cuts.
 // Each answer group can include spelling variants separated by a pipe.
 const rawPrompts = [["local-narnia","Books","Name one of the four Pevensie siblings from The Chronicles of Narnia.",["Lucy|Lucy Pevensie, Peter|Peter Pevensie","Susan|Susan Pevensie","Edmund|Edmund Pevensie"],null],["local-senses","Science","Name one of the traditional five senses.",["Sight|Vision, Hearing|Audition","Touch, Smell|Olfaction","Taste|Gustation"],null],["local-teams","Sport","Name a country in the men’s Six Nations rugby tournament.",["England, Wales, Ireland","Scotland, France","Italy"],null],["local-composers","Music","Name one of the four Beatles.",["John Lennon|John, Paul McCartney|Paul","George Harrison|George","Ringo Starr|Ringo|Richard Starkey"],null],["local-poles","Geography","Name a country with land north of the Arctic Circle. Count overseas territories.",["Canada, Russia","United States|USA|US|America|Alaska, Norway","Denmark|Greenland, Sweden, Finland","Iceland"],null],["local-vowels","Words","Name one of the five standard English vowel letters.",["A, E","I, O","U"],null],["local-bears","Nature","Name a bear species that lives in the wild in North America.",["Brown bear|Grizzly bear|Grizzly|Brown|Kodiak bear","American black bear|Black bear","Polar bear"],null],["local-cards","Games","Name a rank in a standard deck above ten. Skip jokers.",["Ace|A, King|K","Queen|Q","Jack|J"],null]];
@@ -22,7 +23,7 @@ export function normalize(value) {
     .replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 }
 
-export const prompts = rawPrompts.map(([id,category,text,groups,rule]) => ({
+export const prompts = rawPrompts.concat(generalKnowledge).map(([id,category,text,groups,rule]) => ({
   id, category, text, rule,
   groups:groups.map(group => group.split(', ').map(answer => answer.split('|')))
 }));
@@ -44,7 +45,7 @@ export function midnight(key) {
   return dateKey(nominal - 3600000) !== key ? nominal - 3600000 : nominal;
 }
 
-export const localPool = prompts.filter(question => question.id.startsWith('local-'));
+export const localPool = prompts.filter(question => question.id.startsWith('wide-'));
 const replacedPrompts = new Set(['symbols','rally-elements','rally-periodic-metal','borders','world','london','banks','orbits','cluedo','types','element']);
 export const competitivePool = prompts.filter(question=>!/^(local|bonus|daily-general)-/.test(question.id)&&!question.rule&&question.groups.flat().length>=8&&!replacedPrompts.has(question.id));
 
@@ -106,6 +107,12 @@ const dailyLanes = [
 ];
 
 export function dailyDeck(key) {
+  if (key >= '2026-12-10') {
+    const day = Math.floor((Date.parse(key+'T00:00:00Z')-Date.UTC(2026,11,10))/86400000);
+    const start = day*5;
+    const order = shuffled('wide-cycle/'+Math.floor(day/localPool.length),localPool);
+    return Array.from({length:5},(_,i)=>order[(start+i)%order.length]);
+  }
   if (key>=generalDailyStart) return generalDailyDeck(key);
   if (!competitivePool.length) return [];
   if (key==='2026-12-03') return ['rally-harry-films','rally-south-america','rally-prem-2425','rally-elements-all','rally-phonetic'];
