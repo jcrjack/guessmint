@@ -1,0 +1,138 @@
+{
+  "AAPL": {
+    "name": "Apple",
+    "event": "Apple introduced iPhone 17 in September 2025.",
+    "url": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
+    "years": [
+      {
+        "end": "2024-09-28",
+        "revenue": 391035000000,
+        "source": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+        "profit": 93736000000,
+        "eps": 6.08,
+        "investment": 9447000000
+      },
+      {
+        "end": "2025-09-27",
+        "revenue": 416161000000,
+        "source": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+        "profit": 112010000000,
+        "eps": 7.46,
+        "investment": 12715000000
+      },
+      {
+        "end": "2026-09-26",
+        "revenue": 478834000000,
+        "source": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+        "profit": 132175000000,
+        "eps": 8.98,
+        "investment": 9041000000
+      }
+    ],
+    "clueDate": "2025-09-09",
+    "plan": "In August 2025 Apple raised its four-year US investment commitment to $600bn.",
+    "planSource": "https://www.apple.com/newsroom/2025/08/apple-increases-us-commitment-to-600-billion-usd-announces-ambitious-program/"
+  },
+  "MSFT": {
+    "name": "Microsoft",
+    "event": "Microsoft unveiled the Majorana 1 quantum chip in February 2025.",
+    "url": "https://blogs.microsoft.com/blog/2025/02/19/microsoft-unveils-majorana-1/",
+    "years": [
+      {
+        "end": "2024-06-30",
+        "revenue": 245122000000,
+        "source": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/0001193125-26-323660-index.htm",
+        "profit": 88136000000,
+        "eps": 11.8,
+        "investment": 44477000000
+      },
+      {
+        "end": "2025-06-30",
+        "revenue": 281724000000,
+        "source": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/0001193125-26-323660-index.htm",
+        "profit": 101832000000,
+        "eps": 13.64,
+        "investment": 64551000000
+      },
+      {
+        "end": "2026-06-30",
+        "revenue": 331839000000,
+        "source": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/0001193125-26-323660-index.htm",
+        "profit": 133749000000,
+        "eps": 17.95,
+        "investment": 115948000000
+      }
+    ],
+    "clueDate": "2025-09-16",
+    "plan": "In September 2025 Microsoft announced a $30bn UK investment plan supporting AI infrastructure and operations.",
+    "planSource": "https://blogs.microsoft.com/on-the-issues/2025/09/16/microsoft-30-billion-uk-ai-future/"
+  },
+  "NVDA": {
+    "name": "NVIDIA",
+    "event": "NVIDIA announced the Blackwell Ultra platform in March 2025.",
+    "url": "https://investor.nvidia.com/news/press-release-details/2025/NVIDIA-Blackwell-Ultra-AI-Factory-Platform-Paves-Way-for-Age-of-AI-Reasoning/default.aspx",
+    "years": [
+      {
+        "end": "2024-01-28",
+        "revenue": 60922000000,
+        "source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.htm",
+        "profit": 29760000000,
+        "eps": 1.19,
+        "investment": 1069000000
+      },
+      {
+        "end": "2025-01-26",
+        "revenue": 130497000000,
+        "source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.htm",
+        "profit": 72880000000,
+        "eps": 2.94,
+        "investment": 3236000000
+      },
+      {
+        "end": "2026-01-25",
+        "revenue": 215938000000,
+        "source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.htm",
+        "profit": 120067000000,
+        "eps": 4.9,
+        "investment": 6042000000
+      }
+    ],
+    "clueDate": "2025-04-15",
+    "plan": "In April 2025 NVIDIA and its partners set out plans to produce up to $500bn of AI infrastructure in the US over four years.",
+    "planSource": "https://blogs.nvidia.com/blog/ai-factory-growth-intelligence/"
+  },
+  "GOOGL": {
+    "name": "Alphabet",
+    "event": "Google introduced Gemini 2.5 in March 2025.",
+    "url": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-model-thinking-updates-march-2025/",
+    "years": [
+      {
+        "end": "2023-12-31",
+        "revenue": 307394000000,
+        "source": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/0001652044-26-000018-index.htm",
+        "profit": 73795000000,
+        "eps": 5.8,
+        "investment": 32251000000
+      },
+      {
+        "end": "2024-12-31",
+        "revenue": 350018000000,
+        "source": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/0001652044-26-000018-index.htm",
+        "profit": 100118000000,
+        "eps": 8.04,
+        "investment": 52535000000
+      },
+      {
+        "end": "2025-12-31",
+        "revenue": 402836000000,
+        "source": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/0001652044-26-000018-index.htm",
+        "profit": 132170000000,
+        "eps": 10.81,
+        "investment": 91447000000
+      }
+    ],
+    "clueDate": "2025-11-14",
+    "plan": "In November 2025 Google announced a $40bn investment in Texas through 2027.",
+    "planSource": "https://blog.google/company-news/inside-google/company-announcements/google-american-innovation-texas/"
+  }
+}
