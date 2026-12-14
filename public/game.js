@@ -11,7 +11,7 @@ const unlimitedLink=new URL(location.href).searchParams.get('unlimited');
 const prefilledPromo=new URL(location.href).searchParams.get('promo')?.slice(0,32) ?? '';
 const checkoutReturn=unlimitedLink==='return';
 const requestedGame=new URL(location.href).searchParams.get('game');
-let page=checkoutReturn||unlimitedLink==='1'?'unlimited':invite?'multi':['stock','currency','daily'].includes(requestedGame)?requestedGame:'games';
+let page=checkoutReturn||unlimitedLink==='1'?'unlimited':invite?'multi':requestedGame==='currency'?'stock':['stock','daily'].includes(requestedGame)?requestedGame:'games';
 let unlimited=null;
 let practice=null;
 const categoryNames={geography:'Geography',sports:'Sports','films-tv':'Films & TV',gaming:'Gaming'};
@@ -364,7 +364,7 @@ function boardContent() {
 
 const gameCatalog=[
   {page:'daily',title:'Daily Market',category:'TRIVIA',detail:'Find a rare answer and grow your portfolio in five rounds.',action:'Play daily'},
-  {page:'currency',title:'Currency Graph',category:'DRAWING GAME',detail:'Draw the missing part of a real exchange-rate chart and see how close you get.',action:'Play Currency Graph'}
+  {page:'stock',title:'Stock Graph',category:'THREE DAILY CHARTS',detail:'Read the clues, draw the missing months and compare your line with other players.',action:'Play Stock Graph'}
 ];
 
 function dailyAction() {
@@ -373,31 +373,34 @@ function dailyAction() {
 
 function gamesContent(day,streak) {
   const featured=gameCatalog.map(card=>`<article class="catalog-card ${card.page==='daily'?'catalog-featured':''}">
-    <div class="catalog-art ${card.page==='currency'?'stock':card.page}" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="catalog-art ${card.page}" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <div class="catalog-body"><span class="micro">${card.category}</span><h3>${card.title}</h3><p>${card.detail}</p>
     <button class="primary" data-page="${card.page}">${card.action}</button></div></article>`).join('');
-  return `<section class="daily-strip" aria-label="Today on Curio"><div><span class="micro">TODAY</span><strong>${day}</strong></div>
+  return `<section class="daily-strip" aria-label="Today on Cureo"><div><span class="micro">TODAY</span><strong>${day}</strong></div>
     <div><span class="micro">NEXT DAILY IN</span><strong class="timer" id="daily-clock">—</strong></div>
     ${streak?`<div><span class="micro">YOUR STREAK</span><strong>${streak} ${streak===1?'day':'days'}</strong></div>`:''}</section>
-    <section class="games-section" aria-labelledby="daily-section"><h2 id="daily-section" tabindex="-1">Daily Challenge</h2><div class="game-catalog">${featured}</div></section>
-    <section class="games-section" aria-labelledby="stocks-title">
-      <div class="friends-card stock-feature"><div><span class="micro">THREE DAILY CHARTS</span><h3 id="stocks-title">Stock Graph</h3>
-      <p>Read the clues, draw the missing months and see how your line compares with everyone else’s.</p></div>
-      <button class="primary" data-page="stock">Play Stock Graph</button></div>
-    </section>
+    <section class="games-section" aria-labelledby="daily-section"><h2 id="daily-section" tabindex="-1">Daily games</h2><div class="game-catalog">${featured}</div></section>
     <section class="games-section" aria-labelledby="group-section"><h2 id="group-section">Multiplayer</h2>
       <div class="friends-card"><div><h3>General Knowledge</h3><p>Create a private lobby and send your friends the room code.</p></div>
       <button class="secondary" data-page="multi">Play with friends</button></div></section>
     <section class="games-section" aria-labelledby="arcade-section"><h2 id="arcade-section">Arcade</h2>
       <div class="friends-card"><div><h3>Trolley Trouble: Night Shift</h3><p>Knock rival trolleys out of 29 supermarket aisles. Stock up on food power-ups between runs.</p></div>
-      <a class="secondary" href="/trolley-trouble/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Trolley Trouble</a></div></section>`;
+      <a class="secondary" href="/trolley-trouble/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Trolley Trouble</a></div></section>
+    <section class="games-section" aria-labelledby="soon-title"><h2 id="soon-title">Coming soon</h2>
+      <article class="friends-card present-preview">
+        <svg viewBox="0 0 132 84" width="132" height="84" aria-hidden="true">
+        <defs><g id="parcel"><rect x="-16" y="0" width="32" height="28" rx="3" fill="currentColor"/><rect x="-18" y="-5" width="36" height="9" rx="2" fill="currentColor"/><path d="M-16 5H16" stroke="#24211e" opacity=".24"/><path d="M0 28V-5C-26-24-4-29 0-5C5-29 25-23 0-5" fill="none" stroke="#f7dfab" stroke-width="4"/></g></defs>
+        <use href="#parcel" transform="translate(23 44) rotate(-6)" color="#35614e"/><use href="#parcel" transform="translate(66 32) rotate(8)" color="#a43931"/><use href="#parcel" transform="translate(110 44) rotate(4)" color="#35614e"/>
+        </svg>
+        <div><span class="micro">CHRISTMAS · IN TESTING</span><h3>The Wrong Present</h3><p>One present doesn’t fit the clue. Can you spot it before your mate does?</p></div>
+      </article></section>`;
 }
 
 function render() {
   const extra = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
   document.body.dataset.mode=page;
   const isCatalog=page==='games';
-  const isStock=page==='stock'||page==='currency';
+  const isStock=page==='stock';
   const streak=currentStreak();
   byId('title').innerHTML=isCatalog?'Play something<br><em>curious.</em>':'RARE PICKS.<br><em>BIG RETURNS.</em>';
   byId('edition').textContent = isCatalog?'CURIO GAMES':page==='daily' ? 'THE DAILY MARKET / '+extra : page==='multi' ? 'MULTIPLAYER MARKET' : page==='unlimited' ? 'CATEGORY PRACTICE' : 'THE DAILY LEADERBOARD';
@@ -417,7 +420,7 @@ function render() {
   game.innerHTML = (isCatalog?gamesContent(extra,streak):isStock?'<div id="stock-game"></div>':opening ? '<h2 tabindex="-1">Opening the market</h2>' :
     ({daily:dailyContent,multi:()=>room?onlineContent():local?localContent():multiplayerHome(),board:boardContent,unlimited:unlimitedContent}[page])())+
     '<div class="status" id="status" role="status"></div>';
-  if (isStock && !opening) showStockGame(byId('stock-game'),{api,day:key,unlimited:unlimited?.active,escape:escapeHtml,share,currency:page==='currency'});
+  if (isStock && !opening) showStockGame(byId('stock-game'),{api,day:key,unlimited:unlimited?.active,escape:escapeHtml,share});
   if (!isCatalog && !isStock) renderRail();
   byId('question-count').textContent=inventory.competitive
     ? `${inventory.daily} daily prompts · ${inventory.competitive} online multiplayer prompts`
@@ -712,7 +715,7 @@ document.addEventListener('click',event=>{
 game.addEventListener('input',event=>{
   if (event.target.id==='answer') event.target.removeAttribute('aria-invalid');
 });
-byId('help').addEventListener('click',()=>byId(['stock','currency'].includes(page)?'stock-rules':'rules').showModal());
+byId('help').addEventListener('click',()=>byId(page==='stock'?'stock-rules':'rules').showModal());
 
 function tick() {
   const dailyClock = byId('daily-clock');
@@ -902,7 +905,7 @@ setInterval(async ()=>{
     daily=online ? await api('daily').catch(()=>readDaily()) : readDaily();
     dailyOffset=daily.serverNow ? daily.serverNow-Date.now() : 0;
     if(page==='board' && online) board=await api('board').catch(()=>({leaders:[],total:0,you:null}));
-    if(['daily','board','stock','currency','games'].includes(page)) render();
+    if(['daily','board','stock','games'].includes(page)) render();
   }
   if (polling || busy || !room || page!=='multi')return;
   const code=room.code;
