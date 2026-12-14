@@ -24,6 +24,41 @@ export function showStockGame(mount,{api,day,unlimited,escape,share,currency=fal
   })();
 }
 
+function briefing(c,esc){
+  const profile={
+    MSFT:['Microsoft sells software subscriptions like Microsoft 365 and rents computing power through Azure.','More Azure customers can lift sales. Building the data centres to serve them costs cash before those customers start paying.'],
+    AAPL:['Apple sells iPhones, Macs and accessories, plus subscriptions like iCloud.','A new iPhone matters most if people upgrade. Subscriptions can keep money coming in even when people hold on to older phones.'],
+    GOOGL:['Alphabet owns Google and YouTube. It sells advertising and cloud computing.','More searches can mean more ad sales. AI answers also cost money to run, so watch how much of each dollar of sales becomes profit.'],
+    NVDA:['NVIDIA designs chips used in gaming and to train AI systems. Its customers include companies building data centres.','New chip orders can lift revenue quickly. A big customer delaying its spending could slow growth just as quickly.']
+  }[c.symbol]||['',''];
+  const clue=c.clue;
+  const [before,now]=(clue?.reports||[]).slice(-2);
+  const pct=n=>(n>0?'+':'')+n.toFixed(1)+'%';
+  const money=n=>'$'+(n/1e9).toFixed(1)+'bn';
+  const start=c.visible.at(-1);
+  const recent=c.visible.at(-4);
+  const move=start-recent;
+  const metrics=before?['revenue','profit','eps'].map((key,i)=>{
+    const fmt=i===2?v=>'$'+v.toFixed(2):money;
+    return '<div><dt>'+['Sales','Net profit','Profit per share'][i]+'</dt><dd>'+pct(100*(now[key]/before[key]-1))+'</dd><small>'+fmt(before[key])+' → '+fmt(now[key])+'</small></div>';
+  }).join(''):'';
+  const link=(url,title)=>'<a target="_blank" rel="noopener" href="'+esc(url)+'">'+title+'</a>';
+  return `<section class="sg-file">
+    <p>${profile[0]}</p>
+    ${metrics?`<small>Annual results · ${before.end.slice(0,4)} to ${now.end.slice(0,4)} · year ended ${stockDate(now.end)}</small>
+    <dl>${metrics}</dl>`:''}
+    <details><summary>What could move the price?</summary>
+    <p>${profile[1]}</p>
+    ${before?`<p>For every $100 in sales, ${esc(c.name)} kept $${(now.profit/now.revenue*100).toFixed(1)} in profit, compared with $${(before.profit/before.revenue*100).toFixed(1)} the year before. Profit per share spreads those earnings across shares, including potential new shares.</p>`:''}
+    ${clue?`<p>${esc(clue.event)} ${link(clue.url,'Product news')}</p><p>${esc(clue.plan)} ${link(clue.planSource,'Investment plans')}</p>`:''}
+    <p>Even strong results can send a share down if investors expected more. These figures give you background, not a rule for where to draw.</p></details>
+    </section>
+    <div class="sg-guide"><strong>Pick up at ${pct(start)} · ${stockDate(c.dates[stockRevealIndex])}</strong>
+    <p>Since ${stockDate(c.dates[stockRevealIndex-3])}, the line ${Math.abs(move)<0.05?'ended level':'moved '+(move>0?'up ':'down ')+Math.abs(move).toFixed(1)+' percentage points'}. At this point, $100 invested at the start would be worth $${(100+start).toFixed(2)}.</p>
+    <p>Drag from the dot or tap a few points up to the right edge. We join the dots and score all 36 missing points, so the bends count too.</p>
+    ${clue?.checkpoints?.length?'<button type="button" class="secondary" data-hint>Show a price hint</button><div class="sg-hints" aria-live="polite"></div>':''}</div>`;
+}
+
 function stockRound(session,challenge) {
   const {mount,escape}=session;
   session.challenge=challenge;
@@ -31,12 +66,11 @@ function stockRound(session,challenge) {
   session.result=challenge.result??null;
   const sample=challenge.dates;
   const currency=challenge.kind==='currency';
-  const reports=challenge.clue?.reports??[];
-  const metrics=reports.slice(-2).map(year=>`<li>${escape(year.end)} — revenue $${(year.revenue/1e9).toFixed(1)}bn, profit $${(year.profit/1e9).toFixed(1)}bn, diluted EPS $${year.eps.toFixed(2)}</li>`).join('');
+  const hints=challenge.clue?.checkpoints??[];
+  let shown=0;
   mount.innerHTML=`<div class="stock-heading"><div><span class="category">${currency?escape(challenge.symbol):'Stock '+(challenge.round+1)+' of 3 · '+escape(challenge.symbol)}</span>
     <h2 tabindex="-1">${escape(challenge.name)}</h2></div><span class="stock-dates">${stockDate(sample[0])} – ${stockDate(sample.at(-1))}</span></div>
-    <p>${currency?'How much was €1 worth? Draw the missing exchange rate from the end of the visible line to the right edge.':'You can see the first three months. Draw the rest of the year, or tap points along the chart. The line shows the change from the first price.'}</p>
-    ${challenge.clue?`<details><summary>Read the company clues</summary><ul>${metrics}</ul><p>${escape(challenge.clue.event)} <a href="${escape(challenge.clue.url)}">Product announcement</a></p><p>${escape(challenge.clue.plan)} <a href="${escape(challenge.clue.planSource)}">Investment plan</a></p></details>`:''}
+    ${currency?'<p>How much was €1 worth? Draw the missing exchange rate from the end of the visible line to the right edge.</p>':briefing(challenge,escape)}
     <div class="stock-chart" role="group" aria-label="Draw the missing trend"><canvas aria-label="Chart with the opening stretch visible"></canvas></div>
     <div class="stock-legend"><span>${currency?'Known rates':'Known prices'}</span><span>Your line</span><span class="actual-key" hidden>${currency?'Actual rates':'Actual prices'}</span></div>
     <details class="stock-keys"><summary>Draw with the keyboard</summary>
@@ -80,6 +114,18 @@ function stockRound(session,challenge) {
     updateGuess();
   };
 
+  const hint=mount.querySelector('[data-hint]');
+  if(hint)hint.onclick=()=>{
+    if(session.result||pending||shown>=hints.length)return;
+    const {index,low}=hints[shown++];
+    const row=document.createElement('span');
+    row.textContent=stockDate(sample[index])+' · '+stockFormat(low)+' to '+stockFormat(low+10);
+    mount.querySelector('.sg-hints').append(row);
+    hint.textContent='Show second hint';
+    hint.hidden=shown===hints.length;
+    plot();
+  };
+
   function plot() {
     const ratio=window.devicePixelRatio||1;
     const width=canvas.clientWidth,height=canvas.clientHeight;
@@ -100,6 +146,19 @@ function stockRound(session,challenge) {
     }
     ctx.fillStyle='#e1dccf';ctx.fillText(stockDate(sample[0]),left,height-9);
     const finalLabel=stockDate(sample.at(-1));ctx.fillText(finalLabel,right-ctx.measureText(finalLabel).width,height-9);
+    if(!currency){
+      for(const index of [11,23,35]){
+        const month=new Intl.DateTimeFormat('en-GB',{month:'short',timeZone:'UTC'}).format(new Date(sample[index]+'T00:00:00Z'));
+        const pos=x(index);
+        ctx.fillStyle='#ffffff22';ctx.fillRect(pos,top,1,bottom-top);
+        ctx.fillStyle='#e1dccf';
+        if(width>=380||(index===23))ctx.fillText(month,pos-10,height-9);
+        else ctx.fillText(month,pos-10,9);
+      }
+      if(!session.result)for(const {index,low} of hints.slice(0,shown)){
+        ctx.fillStyle='#ffcb74';ctx.fillRect(x(index)-4,y(low+10),8,Math.max(2,y(low)-y(low+10)));
+      }
+    }
     const drawLine=(series,index,colour)=>{
       if(series.length<2)return;
       ctx.beginPath();ctx.strokeStyle=colour;ctx.lineWidth=2.6;ctx.lineJoin='round';ctx.lineCap='round';
@@ -108,6 +167,9 @@ function stockRound(session,challenge) {
       ctx.stroke();
     };
     drawLine(challenge.visible,0,'#f5edde');
+    if(!currency&&!session.result){
+      ctx.beginPath();ctx.fillStyle='#f5edde';ctx.arc(x(stockRevealIndex),y(initial),4.5,0,Math.PI*2);ctx.fill();
+    }
     if(!session.hideCrowd)for(const line of session.result?.lines??[])drawLine([initial,...line],stockRevealIndex,'rgba(213,168,237,.35)');
     drawLine([initial,...session.guess],stockRevealIndex,'#f0c787');
     if(session.result)drawLine([initial,...session.result.actual],stockRevealIndex,'#afe593');
@@ -165,6 +227,8 @@ function stockRound(session,challenge) {
   updateKeyboard();
 
   function reveal() {
+    const guide=mount.querySelector('.sg-guide');
+    if(guide)guide.hidden=true;
     submit.hidden=clear.hidden=keyboard.hidden=finish.hidden=true;
     shareButton.hidden=false;
     mount.querySelector('.actual-key').hidden=false;
