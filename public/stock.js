@@ -55,12 +55,13 @@ function briefing(c,esc){
     <section class="sg-guide">
       <p>After three months, $100 in ${esc(c.name)} was worth <b>$${(100+start).toFixed(2)}</b>. Guess the next nine months.</p>
       <strong data-prompt aria-live="polite"></strong>
+      <details class="tap-controls"><summary>Use three taps instead</summary>
       <div class="sg-picks">
         <button type="button" data-dir="1">↗ Up</button>
         <button type="button" data-dir="0">→ Flat</button>
         <button type="button" data-dir="-1">↘ Down</button>
       </div>
-      <p data-tip></p>
+      <p data-tip></p></details>
     </section>`;
 }
 
@@ -135,6 +136,7 @@ function stockRound(session,challenge) {
     plot();
   };
 
+  let revealed = 1;
   function plot() {
     const ratio=window.devicePixelRatio||1;
     const width=canvas.clientWidth,height=canvas.clientHeight;
@@ -187,7 +189,17 @@ function stockRound(session,challenge) {
     }
     if(!session.hideCrowd)for(const line of session.result?.lines??[])drawLine([initial,...line],stockRevealIndex,'rgba(213,168,237,.35)');
     drawLine([initial,...session.guess],stockRevealIndex,'#f0c787');
-    if(session.result)drawLine([initial,...session.result.actual],stockRevealIndex,'#afe593');
+    if (session.result) {
+      const actual = session.result.actual;
+      const count = Math.ceil(actual.length * revealed);
+      drawLine([initial, ...actual.slice(0, count)], stockRevealIndex, '#afe593');
+    } else if (session.guess.length) {
+      const end = stockRevealIndex + session.guess.length;
+      ctx.beginPath();
+      ctx.arc(x(end), y(session.guess.at(-1)), 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffda94';
+      ctx.fill();
+    }
   }
 
   const prompt=mount.querySelector('[data-prompt]');
@@ -198,10 +210,10 @@ function stockRound(session,challenge) {
     const end=stockRevealIndex+session.guess.length;
     const step=targets.findIndex(i=>i>end);
     for(const button of picks.querySelectorAll('button'))button.disabled=step<0;
-    prompt.textContent=step<0?'Line complete! Tap “Reveal my score”.':
-      'Step '+(step+1)+' of 3 · Tap what happened next';
-    tip.textContent=step<0?'You can still adjust your line on the chart.':
-      'Each tap draws about three months. You can also drag from the dot to the right edge.';
+    const message = step < 0 ? 'Line complete! Reveal your score.' : 'Draw from the dot to the right edge.';
+    if (prompt.textContent !== message) prompt.textContent = message;
+    tip.textContent = step < 0 ? 'You can adjust your line on the chart.' :
+      'Step '+(step+1)+' of 3 · Each tap draws three months.';
   }
   for(const button of picks.querySelectorAll('button'))button.onclick=()=>{
     if(pending||session.result)return;
@@ -264,7 +276,7 @@ function stockRound(session,challenge) {
   });
   updateKeyboard();
 
-  function reveal() {
+  function reveal(animate = false) {
     const guide=mount.querySelector('.sg-guide');
     if(guide)guide.hidden=true;
     if(hint)hint.hidden=true;
@@ -278,7 +290,18 @@ function stockRound(session,challenge) {
     bounds.min=Math.min(bounds.min,...session.result.actual);
     bounds.max=Math.max(bounds.max,...session.result.actual);
     if(session.result.company)reviewStocks(mount,session,challenge,plot,stockRound);
-    plot();
+    if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const start = performance.now();
+      function trace(now) {
+        if (!canvas.isConnected) return;
+        revealed = Math.max(0, Math.min(1, (now - start) / 800));
+        plot();
+        if (revealed < 1) requestAnimationFrame(trace);
+      }
+      trace(start);
+    } else {
+      plot();
+    }
   }
   clear.addEventListener('click',()=>{marks.clear();result.textContent='';updateGuess();});
   shareButton.addEventListener('click',()=>{
@@ -297,7 +320,7 @@ function stockRound(session,challenge) {
     try {
       session.result=await session.api('stocks/submit?round='+challenge.round,{id:challenge.id,guess});
       session.guess=session.result.guess;
-      reveal();
+      reveal(true);
     } catch(error) { result.textContent=error.message;pending=false;clear.disabled=false;submit.disabled=false; }
   });
   const resize=new ResizeObserver(()=>{

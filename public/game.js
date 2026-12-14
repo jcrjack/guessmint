@@ -364,7 +364,7 @@ function boardContent() {
 
 const gameCatalog=[
   {page:'daily',title:'Daily Market',category:'TRIVIA',detail:'Find a rare answer and grow your portfolio in five rounds.',action:'Play daily'},
-  {page:'stock',title:'Stock Graph',category:'THREE DAILY CHARTS',detail:'Up, flat or down? Make three quick picks per company or draw your own line.',action:'Play Stock Graph'}
+  {page:'stock',title:'Stock Graph',category:'THREE DAILY CHARTS',detail:'Draw the missing nine months. How close will you get to the real share price?',action:'Play Stock Graph'}
 ];
 
 function dailyAction() {
@@ -373,10 +373,16 @@ function dailyAction() {
 
 function gamesContent(day,streak) {
   const featured=gameCatalog.map(card=>`<article class="catalog-card ${card.page==='daily'?'catalog-featured':''}">
-    <div class="catalog-art ${card.page}" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="catalog-art ${card.page}" aria-hidden="true">
+      ${card.page==='stock' ? '<canvas width="760" height="220"></canvas>' : '<span></span>'.repeat(6)}
+    </div>
     <div class="catalog-body"><span class="micro">${card.category}</span><h3>${card.title}${card.page==='stock'?' <span class="beta-tag">Beta</span>':''}</h3><p>${card.detail}</p>
     <button class="primary" data-page="${card.page}">${card.action}</button></div></article>`).join('');
-  return `<section class="daily-strip" aria-label="Today on Cureo"><div><span class="micro">TODAY</span><strong>${day}</strong></div>
+  return `<div class="game-jumps" role="navigation" aria-label="Jump to games">
+      <a href="#daily-section">Daily</a><a href="#soon-title">Christmas</a>
+      <a href="#group-section">Multiplayer</a><a href="#arcade-section">Arcade</a>
+    </div>
+    <section class="daily-strip" aria-label="Today on Cureo"><div><span class="micro">TODAY</span><strong>${day}</strong></div>
     <div><span class="micro">NEXT DAILY IN</span><strong class="timer" id="daily-clock">—</strong></div>
     ${streak?`<div><span class="micro">YOUR STREAK</span><strong>${streak} ${streak===1?'day':'days'}</strong></div>`:''}</section>
     <section class="games-section" aria-labelledby="daily-section"><h2 id="daily-section" tabindex="-1">Daily games</h2><p class="beta-note"><span class="beta-tag">Beta</span> Everyone can play. We’re still improving these games using your feedback.</p><div class="game-catalog">${featured}</div></section>
@@ -392,7 +398,7 @@ function gamesContent(day,streak) {
       <div class="friends-card"><div><h3>General Knowledge</h3><p>Create a private lobby and send your friends the room code.</p></div>
       <button class="secondary" data-page="multi">Play with friends</button></div></section>
     <section class="games-section" aria-labelledby="arcade-section"><h2 id="arcade-section">Arcade</h2>
-      <div class="friends-card" style="margin-bottom:12px"><div><h3>Last Lap <span class="beta-tag">Beta</span></h3><p>Spin five F1 seasons. Name a race winner in 20 seconds. A one-win driver earns the most points.</p></div>
+      <div class="friends-card lap-card" style="margin-bottom:12px"><span class="lap-preview" aria-hidden="true"></span><div><h3>Last Lap <span class="beta-tag">Beta</span></h3><p>Spin five F1 seasons. Name a race winner in 20 seconds. A one-win driver earns the most points.</p></div>
       <a class="secondary" href="/last-lap/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Last Lap</a></div>
       <div class="arcade-storefront" aria-hidden="true">
         <div class="arcade-market-sign"><span>01 · ARCADE</span><strong>Cureo Market</strong></div>
@@ -433,16 +439,16 @@ function render() {
   const isStock=page==='stock';
   const streak=currentStreak();
   byId('title').innerHTML=isCatalog?'Play something<br><em>curious.</em>':'RARE PICKS.<br><em>BIG RETURNS.</em>';
-  byId('edition').textContent = isCatalog?'CURIO GAMES':page==='daily' ? 'THE DAILY MARKET / '+extra : page==='multi' ? 'MULTIPLAYER MARKET' : page==='unlimited' ? 'CATEGORY PRACTICE' : 'THE DAILY LEADERBOARD';
+  byId('edition').textContent = isCatalog?'CUREO GAMES':page==='daily' ? 'THE DAILY MARKET / '+extra : page==='multi' ? 'MULTIPLAYER MARKET' : page==='unlimited' ? 'CATEGORY PRACTICE' : 'THE DAILY LEADERBOARD';
   const total=Object.values(unlimited?.categories ?? {}).reduce((sum,count)=>sum+count,0);
-  byId('tagline').textContent = isCatalog?'Five trivia prompts, one daily market. Find a rare answer and give your friends a score to beat.'
+  byId('tagline').textContent = isCatalog?'Pick a game and give your mates a score to beat.'
     : page==='multi' ? 'Open a market with friends and see who can build the biggest portfolio.'
     : page==='unlimited' && total ? `${total} questions across four categories. Pick a pack and play at your own pace.`
     : 'Invest in an answer. The rarer the pick, the bigger the return.';
   byId('chart-label').textContent = page==='daily' && daily.index===5 ? 'MARKET CLOSED' : 'MARKET OPEN';
   const homeActions=byId('home-actions');
   homeActions.hidden=!isCatalog;
-  if(isCatalog) homeActions.innerHTML=`<button class="primary" data-page="daily">${dailyAction()}</button><button class="secondary" data-act="share-curio">Share Curio</button>`;
+  if(isCatalog) homeActions.innerHTML=`<button class="primary" data-page="daily">${dailyAction()}</button><button class="secondary" data-act="share-curio">Share Cureo</button>`;
   document.querySelectorAll('nav [data-page]').forEach(button=> {
     if(button.dataset.page===(isStock?'games':page)) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
@@ -726,7 +732,7 @@ document.addEventListener('click',event=>{
           online ? link.href : '');
         break;
       }
-      case 'share-curio': await share('Fancy a game? Try Curio’s Daily Market or join me in multiplayer.',new URL('./',location.href).href); break;
+      case 'share-curio': await share('Fancy a game? Try Cureo’s Daily Market or join me in multiplayer.',new URL('./',location.href).href); break;
       case 'start': receiveRoom(await api('room/start?code='+room.code,{})); focusGame(); break;
       case 'leave':
         room=null; local=null;
