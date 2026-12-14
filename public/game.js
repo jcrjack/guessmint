@@ -420,7 +420,7 @@ function gamesContent(day,streak) {
       <a class="secondary" href="/trolley-trouble/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Trolley Trouble</a></div>
       <div class="friends-card" style="margin-top:12px"><div><h3>Jiggle World Tour <span class="beta-tag">Beta</span></h3><p>Play through seven worlds and unlock new hands and gloves along the way.</p></div>
       <a class="secondary" href="/jiggle/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Jiggle</a></div>
-      <div class="friends-card" style="margin-top:12px"><div><h3>Boot Bounce <span class="beta-tag">Beta</span></h3><p>Keep the football in the air and build your best keepy-uppy streak.</p></div>
+      <div class="friends-card" style="margin-top:12px"><div><h3>Boot Bounce <span class="beta-tag">Beta</span></h3><p>Time your kicks, earn coins for better boots and play across three football grounds.</p></div>
       <a class="secondary" href="/boot-bounce/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Boot Bounce</a></div></section>`;
 }
 
