@@ -392,6 +392,8 @@ function gamesContent(day,streak) {
       <div class="friends-card"><div><h3>General Knowledge</h3><p>Create a private lobby and send your friends the room code.</p></div>
       <button class="secondary" data-page="multi">Play with friends</button></div></section>
     <section class="games-section" aria-labelledby="arcade-section"><h2 id="arcade-section">Arcade</h2>
+      <div class="friends-card" style="margin-bottom:12px"><div><h3>Last Lap <span class="beta-tag">Beta</span></h3><p>Spin five F1 seasons. Name a race winner in 20 seconds. A one-win driver earns the most points.</p></div>
+      <a class="secondary" href="/last-lap/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Last Lap</a></div>
       <div class="arcade-storefront" aria-hidden="true">
         <div class="arcade-market-sign"><span>01 · ARCADE</span><strong>Cureo Market</strong></div>
         <svg viewBox="0 0 348 128" class="arcade-market-art" fill="none" focusable="false">
