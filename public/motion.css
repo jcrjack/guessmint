@@ -1,0 +1,122 @@
+/* The game controls stay in place. Only their illustrations move on scroll. */
+.game-jumps {
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  padding:0 0 12px;
+}
+.game-jumps a {
+  font-size:clamp(.78rem,3.5vw,.96rem);
+  padding:10px clamp(7px,2.4vw,16px);
+  color:#39332b;
+  background:#fffaf2;
+  border:1px solid #dacdbd;
+  border-radius:22px;
+  text-decoration:none;
+  font-weight:800;
+}
+.game-jumps a:hover, .game-jumps a:focus-visible {
+  background:#2e2924;
+  color:#fffaf2;
+}
+.games-section > h2 {scroll-margin-top:18px}
+.games-section > h2:target {color:#81572c}
+[data-mode=games] .hero {padding-block:clamp(19px,3vw,32px)}
+[data-mode=games] .hero h1 {font-size:clamp(2.4rem,6vw,5rem);line-height:1}
+[data-mode=games] .hero .eyebrow {display:none}
+[data-mode=games] .hero p {margin:10px 0 0}
+[data-mode=games] .hero .home-actions {margin-top:14px}
+.catalog-art.stock canvas {position:absolute;inset:0;width:100%;height:100%}
+.catalog-card, .games-section .friends-card {border-radius:17px}
+.games-section .friends-card a {justify-content:center}
+.lap-preview {
+  width:90px;
+  aspect-ratio:1;
+  flex:none;
+  display:grid;
+  place-items:center;
+  background:conic-gradient(from -36deg,#b94028 20%,#30584d 20% 40%,#934025 40% 60%,#385169 60% 80%,#645144 80%);
+  border-radius:50%;
+  border:4px solid #fff5df;
+  box-shadow:0 0 0 3px #3b332c;
+  margin:7px;
+}
+.lap-preview::after {
+  content:"";
+  width:32%;
+  aspect-ratio:1;
+  border:2px solid #ffe4b0;
+  border-radius:50%;
+  background:#28211d;
+}
+.lap-card > div {flex:1 1 205px}
+@media(max-width:540px) {
+  .lap-preview {width:63px}
+  .games-section .friends-card a, .games-section .friends-card > button {width:100%}
+  .game-jumps {justify-content:space-between;gap:4px}
+  .game-jumps a {flex:auto;text-align:center}
+}
+#stock-game .sg-guide strong {
+  background:#e7efde;
+  color:#263f32;
+  padding:12px;
+  font-size:1.1rem;
+  border-radius:10px;
+  line-height:1.25;
+}
+.sg-guide details {margin:10px 0}
+.sg-guide summary {cursor:pointer;font-weight:700}
+#stock-game .stock-chart {border-radius:14px}
+#stock-game .stock-result:not(:empty) {font-size:1.06rem;line-height:1.45}
+@media (prefers-reduced-motion:no-preference) {
+  html:has([data-mode=games]) {scroll-behavior:smooth}
+  .game-jumps a, button:not(:disabled), .friends-card a {
+    transition:scale .16s, box-shadow .18s, background-color .18s;
+  }
+  :is(button:not(:disabled), .friends-card a, .game-jumps a):active {scale:.965}
+  @media(hover:hover) {
+    :is(.game-jumps a,.friends-card a,.catalog-body button,.sg-tools button:not(:disabled)):hover {
+      scale:1.025;
+      box-shadow:0 5px 12px #31241c1c;
+    }
+  }
+  .catalog-art.daily span {transform-origin:bottom}
+  .catalog-art.daily span:nth-child(2) {animation-delay:55ms}
+  .catalog-art.daily span:nth-child(3) {animation-delay:110ms}
+  .catalog-art.daily span:nth-child(4) {animation-delay:165ms}
+  .catalog-art.daily span:nth-child(5) {animation-delay:220ms}
+  .catalog-art.daily span:nth-child(6) {animation-delay:275ms}
+  .in-view .catalog-art.daily span {animation-name:bars;animation-duration:.6s;animation-fill-mode:backwards}
+  .in-view .lap-preview {animation:lap-spin 1.2s cubic-bezier(.17,.83,.25,1)}
+  .in-view.present-preview svg {animation:parcel .75s ease-out}
+  .in-view .arcade-market-art {animation:market-open .6s ease-out}
+  .catalog-card.in-view, .friends-card.in-view, .stock-review.in-view,
+  .shop.in-view .up, #summary.in-view, #feedback.in-view:not(:empty),
+  .stock-result.in-view:not(:empty) {animation:arrive .43s ease-out backwards}
+  .shop.in-view .up:nth-child(2) {animation-delay:.06s}
+  .shop.in-view .up:nth-child(3) {animation-delay:.12s}
+  .shop.in-view .up:nth-child(4) {animation-delay:.18s}
+  @keyframes arrive {from {opacity:.45;translate:0 12px}}
+  @keyframes bars {from {scale:1 .08} 72% {scale:1 1.08}}
+  @keyframes lap-spin {from {rotate:-310deg}}
+  @keyframes parcel {from {translate:0 15px;rotate:-6deg} 55% {translate:0 -6px;rotate:4deg}}
+  @keyframes market-open {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)}}
+  @supports (animation-timeline:view()) {
+    [data-mode=games] .hero::after, #scene[aria-hidden=true] {
+      animation:drift linear both;
+      animation-timeline:scroll(root);
+    }
+    @keyframes drift {to {translate:0 -40px;scale:1.12}}
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #choices.in-view > button {animation:deal-in .42s ease-out backwards}
+  #choices.in-view > button:nth-child(2) {animation-delay:.055s}
+  #choices.in-view > button:nth-child(3) {animation-delay:.11s}
+  #choices.in-view > button:nth-child(4) {animation-delay:.165s}
+  @keyframes deal-in {from {opacity:.6;translate:0 10px}}
+  #arena.in-view #spinner {animation:arrive .44s ease-out}
+  #stock-game .sg-file.in-view {animation:arrive .42s ease-out}
+  .stock-chart.in-view {animation:chart-enter .6s ease-out}
+  @keyframes chart-enter {from {box-shadow:0 0 0 5px #c8a87580} to {box-shadow:0 0 0 0 transparent}}
+}
