@@ -131,7 +131,7 @@ dialog button,#review{border-radius:45px;background:#16473d;color:white;font-wei
     <p id="result-note"></p><button id="again">Play another set</button>
   </section>
 </main>
-<div id="confetti" aria-hidden="true"></div><dialog id="rules"><h2>One gift doesn’t fit</h2><p>Read the clue and tap the odd present. You get one pick per round and a point for each correct answer.</p><p>Daily has three puzzles and one 50/50 hint. Free play deals five at a time. In two-player mode, pass the phone after each turn. Both players get the same five clues, one hint each and one point for each correct gift. The answers stay secret until the end.</p><form method="dialog"><button>Got it</button></form></dialog>
+<div id="confetti" aria-hidden="true"></div><dialog id="rules"><h2>One gift doesn’t fit</h2><p>Read the clue and tap the odd present. You get one pick per round and a point for each correct answer.</p><p>Daily deals five puzzles and one 50/50 hint. Free play deals ten from a set of 84 clues. In two-player mode, pass the phone after each turn. Both players get the same ten clues, one hint each and one point for each correct gift. The answers stay secret until the end.</p><form method="dialog"><button>Got it</button></form></dialog>
 <script>
 const el = id => document.getElementById(id);
 el('help').onclick = () => el('rules').showModal();
@@ -242,25 +242,108 @@ const rounds=[
 ['Which one has a different number of sides?','Hexagon','Square','Rectangle','Rhombus','A hexagon has six sides. The others each have four.'],
 ['Which time falls before midday?','11:59 am','12:01 pm','1:00 pm','3:30 pm','11:59 am is one minute before noon.']
 ]];
+
+const challengeRounds=[
+[
+["The postie stays in the United Kingdom. Which parcel needs a different postage zone because it’s outside the UK?","Dublin","Belfast","Cardiff","Edinburgh","Dublin is in the Republic of Ireland. The other three are in the UK."],
+["Which parcel is tagged with a place in the Southern Hemisphere?","Cape Town","Oslo","Reykjavík","Ottawa","Cape Town is south of the equator. Oslo, Reykjavík and Ottawa are to the north."],
+["Which ingredient is produced by an animal rather than grown on a plant?","Honey","Vanilla","Cocoa","Clove","Bees make honey from nectar. Vanilla, cocoa and cloves come from plants."],
+["Which winter bird is found in the wild around the North Atlantic rather than the Southern Ocean?","Atlantic puffin","King penguin","Emperor penguin","Adélie penguin","Atlantic puffins live around the North Atlantic. All three penguin species are native to the Southern Hemisphere."],
+["A snowglobe has solid, liquid and gas inside. Which item isn’t in the state the label suggests?","Steam: solid","Glass: solid","Water: liquid","Air: gas","Steam is water vapour, a gas. The visible white cloud above a kettle is tiny liquid droplets."],
+["You reuse the gift wrap. Which item is made chiefly from cellulose rather than a metal?","Plain paper","Tin foil","Steel clip","Copper wire","Plain paper is made mostly from cellulose fibres. The other materials are metals."],
+["A winter postcard includes only European capitals. Which one fails the rule?","Toronto","Vienna","Helsinki","Tallinn","Toronto is in Canada and is not Canada’s capital. The others are the capitals of Austria, Finland and Estonia."],
+["Which of these parcels is most likely to be carried by wind without an animal’s help?","Dandelion seed","Acorn","Horse chestnut","Walnut","A dandelion seed has a feathery parachute that catches the wind. The other seeds or nuts are comparatively heavy."],
+["An empty delivery truck in London heads due south. Which city lies south of London?","Brighton","Cambridge","Birmingham","Oxford","Brighton is on the south coast. All three other cities lie north of London."],
+["A carol choir holds a note. Which change raises its pitch?","More vibrations per second","More volume","More singers","A longer note","Pitch increases when frequency increases. Loudness, length and choir size do not necessarily change pitch."],
+["Which packed lunch contains no ingredient made from milk?","Apple and walnuts","Cheddar and pear","Butter and toast","Yoghurt and berries","Apples and walnuts are both plants. Cheddar, butter and yoghurt are dairy products."],
+["Which of these winter sights produces its own visible light rather than reflecting it?","A lit candle","A mirror bauble","The full Moon","A snow-covered roof","A flame emits light. The Moon, snow and mirror decorations reflect light from elsewhere."],
+["Which list item is a planet rather than a star?","Venus","Sirius","Polaris","Betelgeuse","Venus is a planet in our Solar System. The other names refer to stars."],
+["Which organ absorbs most nutrients from a Christmas dinner?","Small intestine","Stomach","Oesophagus","Large intestine","Most nutrients enter the body through the small intestine. The large intestine chiefly absorbs water and salts."],
+["Which fabric naturally comes from an animal rather than a plant?","Wool","Linen","Cotton","Hemp","Wool comes from animals, commonly sheep. The other fibres come from plants."],
+["Which item gives the largest time difference from the UK in December, when all these places use standard time?","Tokyo","Paris","Reykjavík","New York","Tokyo is nine hours ahead of the UK; New York is five hours behind, Paris one ahead and Reykjavík has the same time."]
+],
+[
+["Read the first letters of the words. Which phrase doesn’t hide an animal?","Sweet Warm Tea","Festive Old Xylophone","Plum Ice Glaze","Cracked Almond Toffee","The initials are SWT, FOX, PIG and CAT. SWT is the only one that doesn’t spell an animal."],
+["The tag keeps only letters in positions 1, 3 and 5. Which gives you CAT?","Coast","Camps","Carts","Crate","C-O-A-S-T reads C-A-T at positions 1, 3 and 5. The others give CMS, CRS and CAE."],
+["Which tag uses a letter more often than it appears in STOCKING?","Tic-tac","Stick","Tonic","King","Ignore the hyphen: TIC-TAC uses T and C twice each, but STOCKING has only one of each."],
+["Swap the FIRST and LAST letters. Which tag becomes a different common English word?","Meat","Bells","Snow","Gift","MEAT becomes TEAM. The others become SELLB, WNOS and TIFG."],
+["A letter one step back in the alphabet becomes the original letter. Which coded tag decodes to GIFT?","HJGU","HJFT","GJGU","HJGV","H→G, J→I, G→F and U→T. So HJGU decodes to GIFT."],
+["A gift code is valid if its two middle letters are consecutive in ascending alphabetical order. Which works?","EBCD","ABDC","ADBC","ACBD","EBCD has B then C in the middle. The other middle pairs are BD, DB and CB."],
+["Remove every vowel (A, E, I, O, U). Which tag leaves exactly three letters?","Mince","Mistletoe","Tinsel","Parcel","MINCE leaves MNC. MISTLETOE leaves MSTLT, TINSEL leaves TNSL and PARCEL leaves PRCL."],
+["A→1, B→2 and so on. Which three-letter tag has the largest total?","TOY","BOW","BOX","TAG","TOY adds to 60. BOW is 40, BOX is 41, and TAG is 28."],
+["Reverse the code, then swap every A with B and every B with A. Which code stays unchanged?","AAABBB","AABBAB","ABABBA","AAAABB","AAABBB reverses to BBBAAA. Swapping A and B returns AAABBB. None of the other codes returns to its starting order."],
+["Only letters from the front half of the alphabet (A–M) are allowed. Which tag passes?","Bell","Hamper","Gift","Carol","B, E and L are all between A and M. HAMPER has P and R, GIFT has T, and CAROL has R and O."],
+["Each letter must appear later in the alphabet than the one before it. Which tag works?","GLOW","SNOW","STAR","FROST","G, L, O and W are in ascending alphabetical order. Each other tag has at least one reversal."],
+["Which tag adds exactly one letter to the letters of STAR, without using any letter twice?","TRASH","START","STARS","STARKS","TRASH adds H to STAR. START repeats T, STARS repeats S, and STARKS has two extra letters."],
+["First write the tag backwards, then take its first two letters. Which gives TE?","Quiet","White","Treat","Snow","QUIET ends ET, which becomes TE. The others end TE, AT and OW."],
+["Ignore spaces and punctuation. Which message uses the same number of letters as JINGLE BELLS?","Merry winter","Silent snow","Snow is here","Wrap it up","JINGLE BELLS and MERRY WINTER each have eleven letters. The others have ten, ten and eight."],
+["Which tag uses two different letters twice each?","Cocoa","Bell","Ribbon","Holly","COCOA has two Cs and two Os. BELL and HOLLY only repeat L, while RIBBON only repeats B."],
+["Remove the final letter. Which tag becomes the name of a number?","Eighth","Nine","Seven","Tense","EIGHTH becomes EIGHT. TENSE becomes TENS, NINE becomes NIN, and SEVEN becomes SEVE."]
+],
+[
+["Thirty gifts are shared in the ratio 1:2:3. How many go in the largest pile?","15","12","18","20","There are six equal shares of five gifts. The biggest pile gets three shares, or fifteen."],
+["A £24 gift drops by 25%. What is the sale price?","£18","£19","£20","£21","One quarter of £24 is £6. Subtract £6 to get £18."],
+["An elf packs five gifts every twelve minutes. At the same steady rate, how many in one hour?","25","20","24","30","An hour contains five blocks of twelve minutes. Five gifts per block gives twenty-five."],
+["You leave at 23:46 and deliver 39 minutes later. What time is it?","00:25","00:15","00:35","01:25","Fourteen minutes reaches midnight. The remaining twenty-five minutes brings the time to 00:25."],
+["A parcel is picked at random from a bag of three red and five green parcels. What is the chance it’s red?","3/8","3/5","5/8","1/3","Three of the eight equally likely parcels are red."],
+["Two elves weigh their bags. The average is 1.8 kg. One bag is 1.3 kg. How heavy is the other?","2.3 kg","2.0 kg","2.5 kg","3.1 kg","Together the bags weigh 3.6 kg. Taking away 1.3 kg leaves 2.3 kg."],
+["A box needs 54 cm of ribbon. How many complete boxes can you tie from 3 metres?","5","4","6","7","Three metres is 300 cm. Five boxes use 270 cm and six would need 324 cm."],
+["A 2×3×4 assembly is made from unit gift cubes. How many cubes make it up?","24","18","20","32","A 2×3 layer holds six cubes, and there are four layers."],
+["No delivery can be in two streets at once. Twelve are planned; five are on Oak Road and four are on Pine Lane. How many are elsewhere?","3","2","4","7","The two streets account for nine deliveries out of twelve, leaving three elsewhere."],
+["In a row, Holly stands immediately left of Ivy. Joy stands somewhere right of Ivy. Which order is possible, left to right?","Holly, Ivy, Joy","Ivy, Holly, Joy","Joy, Holly, Ivy","Holly, Joy, Ivy","Holly must be directly before Ivy, and Joy must be after Ivy."],
+["A robot starts facing north, turns right, then makes three left turns. Which way is it facing at the end?","South","West","East","North","Each turn is 90 degrees. Right to east, then left to north, left to west and left to south."],
+["A shop sold 80 crackers. A quarter were gold and 35 were silver; the rest were red. How many were red?","25","20","30","45","Twenty were gold. Subtract twenty and thirty-five from eighty to get twenty-five."],
+["Which prime number is exactly six more than the previous prime?","29","23","19","17","The prime before 29 is 23, six fewer. The other gaps are smaller."],
+["A toy costs £18 after a 10% discount. What was the original price?","£20","£19.80","£21","£22","The new price is 90% of the old price. £18 ÷ 0.9 is £20."],
+["A parcel has six faces, two of them gold. If each face is equally likely to land on top, what is the chance it’s gold?","1/3","1/2","1/4","2/3","Two of the six faces are gold, so the chance is 2/6, or one third."],
+["Three bells ring every 6, 8 and 12 minutes. They all ring now. When do they next ring together?","24 minutes","12 minutes","36 minutes","48 minutes","Twenty-four is the smallest positive number divisible by 6, 8 and 12."]
+]
+];
+// Keep the in-progress launch day's edition unchanged. New daily packs begin at UK midnight.
+const challengeStart=Math.floor(Date.UTC(2026,11,15)/86400000);
+const roundsPerGame=10;
+function seededOrder(items, seed){
+  const copy=items.slice();
+  for(let i=copy.length-1;i>0;i--){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const j=Math.floor(seed/4294967296*(i+1));
+    [copy[i],copy[j]]=[copy[j],copy[i]];
+  }
+  return copy;
+}
+function challengeFor(pool, index, offset){
+  const cycle=Math.floor(offset/pool.length);
+  const orderFor=n=>seededOrder(pool,Math.imul(n+11,1597334677)^Math.imul(index+17,2654435761));
+  const order=orderFor(cycle);
+  if(cycle>0 && order[0]===orderFor(cycle-1).at(-1)) [order[0],order[1]]=[order[1],order[0]];
+  return order[offset%pool.length];
+}
 const dayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'});
 const today=()=>dayFormat.format(new Date());
 let day,deck,progress;
 function edition(date){
   const number=Math.floor(Date.parse(date+'T00:00Z')/86400000);
-  return rounds.map((pool,index)=>{
-    const [clue,answer,b,c,d,reason]=pool[(number-5+index*5)%pool.length];
-    const choices=[answer,b,c,d];
-    let seed=Math.imul(number+1,2654435761)^Math.imul(index+1,1597334677);
-    for(let i=3;i>0;i--){
-      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-      const j=Math.floor(seed/4294967296*(i+1));
-      [choices[i],choices[j]]=[choices[j],choices[i]];
+  const offset=number-challengeStart;
+  const puzzles=rounds.map((pool,index)=>offset<0
+    ? pool[(number-5+index*5)%pool.length] : challengeFor(challengeRounds[index],index,offset));
+  if(offset>=0){
+    for(let slot=0;slot<2;slot++){
+      const index=(offset+slot)%challengeRounds.length;
+      const pool=challengeRounds[index];
+      let step=8;
+      let extra=challengeFor(pool,index,offset+step);
+      while(puzzles.includes(extra)) extra=challengeFor(pool,index,offset+(++step));
+      puzzles.push(extra);
     }
-    return {clue,answer,choices,reason};
-  });
+  }
+  return puzzles.map(([clue,answer,b,c,d,reason],index)=>({
+    clue,answer,reason,
+    choices:seededOrder([answer,b,c,d],Math.imul(number+1,2654435761)^Math.imul(index+1,1597334677))
+  }));
 }
 const storageKey='cureo:wrong-present:v1';
-let mode='daily', match=null, sound=false, audio, bag=[];
+let mode='daily', match=null, sound=false, audio;
+const questionBags=Array.from({length:4},()=>[]);
 const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function chime(hit){
   if(!sound||!audio)return;
@@ -303,17 +386,23 @@ function shuffle(items){
   }
   return copy;
 }
-function deal(){
-  const blocked=new Set(edition(today()).map(q=>q.clue));
-  const set=[];
-  while(set.length<5){
-    if(!bag.length)bag=shuffle(rounds.flat());
+function drawQuestion(index, pool, blocked){
+  let bag=questionBags[index];
+  for(;;){
+    if(!bag.length) bag=questionBags[index]=shuffle(pool);
     const [clue,answer,b,c,d,reason]=bag.pop();
     if(blocked.has(clue))continue;
     blocked.add(clue);
-    set.push({clue,answer,choices:shuffle([answer,b,c,d]),reason});
+    return {clue,answer,choices:shuffle([answer,b,c,d]),reason};
   }
-  return set;
+}
+function deal(){
+  const blocked=new Set(edition(today()).map(q=>q.clue));
+  const kinds=shuffle([0,1,2]);
+  // One warm-up, then three full rotations across the three themes.
+  return [drawQuestion(3,rounds.flat(),blocked),
+    ...Array.from({length:roundsPerGame-1},(_,n)=>kinds[n%kinds.length])
+      .map(index=>drawQuestion(index,challengeRounds[index],blocked))];
 }
 function switchMode(next){
   mode=next;
@@ -334,7 +423,7 @@ function cover(){
 function partySetup(){
   if(match){deck=match.deck;return passPhone();}
   cover();
-  el('duel').innerHTML='<h2>Pass the parcel</h2><p>Two players, five secret picks each. Swap the phone after each turn.</p><form><label>Player one<input maxlength="16" placeholder="Player 1"></label><label>Player two<input maxlength="16" placeholder="Player 2"></label><button class="action">Start the match</button></form>';
+  el('duel').innerHTML='<h2>Pass the parcel</h2><p>Two players, ten secret picks each. Swap the phone after each turn.</p><form><label>Player one<input maxlength="16" placeholder="Player 1"></label><label>Player two<input maxlength="16" placeholder="Player 2"></label><button class="action">Start the match</button></form>';
   el('duel').querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const names=Array.from(el('duel').querySelectorAll('input'),(input,i)=>input.value.trim()||'Player '+(i+1));
@@ -347,7 +436,7 @@ function passPhone(){
   cover();
   const player=match.turn%2;
   progress=match.players[player];
-  el('duel').innerHTML='<h2></h2><p>Round '+(progress.round+1)+' of 5. Keep your pick secret until the final reveal.</p><button class="action">I’m ready</button>';
+  el('duel').innerHTML='<h2></h2><p>Round '+(progress.round+1)+' of '+match.deck.length+'. Keep your pick secret until the final reveal.</p><button class="action">I’m ready</button>';
   el('duel').querySelector('h2').textContent='Pass to '+match.names[player];
   el('duel').querySelector('button').onclick=()=>{el('duel').hidden=true;render();};
 }
@@ -356,7 +445,7 @@ function picked(name){
   if(mode==='party'){
     progress.round++;
     match.turn++;
-    if(match.turn<10)return passPhone();
+    if(match.turn<match.deck.length*match.players.length)return passPhone();
     return partyResults();
   }
   const hit=name===deck[progress.round].answer;
@@ -399,7 +488,7 @@ function start(){
   progress={day,picks:[],round:0};
   try{
     const saved=JSON.parse(localStorage.getItem(storageKey));
-    if(saved?.day===day&&Number.isInteger(saved.round)&&saved.round>=0&&saved.round<=3&&
+    if(saved?.day===day&&Number.isInteger(saved.round)&&saved.round>=0&&saved.round<=deck.length&&
        Array.isArray(saved.picks)&&[saved.round,saved.round+1].includes(saved.picks.length)&&
        saved.picks.every((pick,i)=>deck[i]?.choices.includes(pick)))progress=saved;
   }catch{}
@@ -421,7 +510,7 @@ function render(){
     const total=deck.filter((_,n)=>correct(n)).length;
     el('score').textContent=total+' / '+length;
     el('share').hidden=false;
-    el('again').textContent=mode==='daily'?'Keep playing in free play':'Deal five more';
+    el('again').textContent=mode==='daily'?'Keep playing in free play':'Deal ten more';
     el('caption').textContent=total===length?'Perfect delivery!':total===length-1?'Almost a perfect delivery!':total?'You saved '+total+' deliveries!':'Fancy another go?';
     el('result-note').textContent=mode==='daily'?'New presents at midnight UK time.':'Your daily result is saved separately.';
     el('recap').replaceChildren();
