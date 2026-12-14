@@ -380,6 +380,13 @@ function gamesContent(day,streak) {
     <div><span class="micro">NEXT DAILY IN</span><strong class="timer" id="daily-clock">—</strong></div>
     ${streak?`<div><span class="micro">YOUR STREAK</span><strong>${streak} ${streak===1?'day':'days'}</strong></div>`:''}</section>
     <section class="games-section" aria-labelledby="daily-section"><h2 id="daily-section" tabindex="-1">Daily Challenge</h2><div class="game-catalog">${featured}</div></section>
+    <section class="games-section" aria-labelledby="christmas-title">
+      <div class="friends-card" style="background:#123e36;color:#fff5df;padding:24px;border-radius:18px">
+        <div><h3 id="christmas-title" style="color:#ffdc9e">The Wrong Present</h3>
+        <p style="color:#fff5df">Four presents. One odd one out. Can you spot all three today?</p></div>
+        <a href="/wrong-present/" style="background:#fff5df;color:#173e35;padding:12px 20px;border-radius:28px;font-weight:800;text-decoration:none">Play Christmas puzzle</a>
+      </div>
+    </section>
     <section class="games-section" aria-labelledby="group-section"><h2 id="group-section">Multiplayer</h2>
       <div class="friends-card"><div><h3>General Knowledge</h3><p>Create a private lobby and send your friends the room code.</p></div>
       <button class="secondary" data-page="multi">Play with friends</button></div></section>
