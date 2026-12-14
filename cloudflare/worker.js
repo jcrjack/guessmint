@@ -1,3 +1,5 @@
+import {londonDay} from './charts.js';
+export {MarketDay} from './charts.js';
 const gameOrigin = 'https://back-it-daily-market.exoticpenny8.chatgpt.site';
 const currencyFunction = 'https://leafy-profiterole-7e3c45.netlify.app/.netlify/functions/currency';
 
@@ -5,6 +7,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+
+    if (url.pathname === '/api/stocks' || url.pathname === '/api/stocks/submit') {
+      const expected = url.pathname.endsWith('/submit') ? 'POST' : 'GET';
+      if (request.method !== expected) return new Response(null, {status:405});
+      const day = londonDay();
+      url.searchParams.set('day', day);
+      return env.CHARTS.get(env.CHARTS.idFromName(day)).fetch(new Request(url, request));
+    }
 
     const target = url.pathname === '/api/currency'
       ? new URL(currencyFunction)

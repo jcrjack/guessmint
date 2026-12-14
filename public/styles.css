@@ -224,3 +224,17 @@ input::placeholder{color:#74695a}
 @media(max-width:600px){
   [data-mode=currency] .desk{margin:14px auto}
 }
+
+.stock-review {margin-top:20px;overflow-wrap:anywhere}
+.stock-review h3 {margin-top:24px}
+.stock-review table {width:100%;font-size:clamp(.72rem,2.4vw,.98rem);font-variant-numeric:tabular-nums;border-collapse:collapse}
+.stock-review th,.stock-review td {padding:9px 2px;text-align:right;border-bottom:1px solid var(--line)}
+.stock-review th:first-child,.stock-review td:first-child {text-align:left}
+.stock-summary {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#e8ded0;color:#24211e;padding:16px;border-radius:12px;font-weight:800}
+.stock-actions button {margin-top:12px}
+.stock-feature .primary {flex-shrink:0}
+#stock-game [hidden] {display:none}
+#stock-game details {margin:12px 0}
+#stock-game details summary {font-weight:800;cursor:pointer}
+#stock-game details li {margin:6px 0}
+#stock-game details a,.stock-review a,.stock-source a {color:inherit;text-underline-offset:3px}

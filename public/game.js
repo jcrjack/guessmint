@@ -380,15 +380,17 @@ function gamesContent(day,streak) {
     <div><span class="micro">NEXT DAILY IN</span><strong class="timer" id="daily-clock">—</strong></div>
     ${streak?`<div><span class="micro">YOUR STREAK</span><strong>${streak} ${streak===1?'day':'days'}</strong></div>`:''}</section>
     <section class="games-section" aria-labelledby="daily-section"><h2 id="daily-section" tabindex="-1">Daily Challenge</h2><div class="game-catalog">${featured}</div></section>
+    <section class="games-section" aria-labelledby="stocks-title">
+      <div class="friends-card stock-feature"><div><span class="micro">THREE DAILY CHARTS</span><h3 id="stocks-title">Stock Graph</h3>
+      <p>Read the clues, draw the missing months and see how your line compares with everyone else’s.</p></div>
+      <button class="primary" data-page="stock">Play Stock Graph</button></div>
+    </section>
     <section class="games-section" aria-labelledby="group-section"><h2 id="group-section">Multiplayer</h2>
       <div class="friends-card"><div><h3>General Knowledge</h3><p>Create a private lobby and send your friends the room code.</p></div>
       <button class="secondary" data-page="multi">Play with friends</button></div></section>
     <section class="games-section" aria-labelledby="arcade-section"><h2 id="arcade-section">Arcade</h2>
       <div class="friends-card"><div><h3>Trolley Trouble: Night Shift</h3><p>Knock rival trolleys out of 29 supermarket aisles. Stock up on food power-ups between runs.</p></div>
-      <a class="secondary" href="/trolley-trouble/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Trolley Trouble</a></div></section>
-    <section class="games-section" aria-labelledby="coming-section"><h2 id="coming-section">Coming Games</h2>
-      <div class="friends-card coming-card"><div><h3>Stock Graph</h3><p>Draw the missing price trend for real companies. Try a simulated chart while the company-data feed is being set up.</p></div>
-      <button class="secondary" data-page="stock">Try stock practice</button></div></section>`;
+      <a class="secondary" href="/trolley-trouble/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Trolley Trouble</a></div></section>`;
 }
 
 function render() {

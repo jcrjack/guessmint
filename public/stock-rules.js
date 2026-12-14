@@ -10,7 +10,7 @@ export function stockScore(actual,guess,tolerance=22) {
 export function stockBounds(visible) {
   const smallest=Math.min(0,...visible);
   const largest=Math.max(0,...visible);
-  return {min:Math.max(-100,Math.floor((smallest-50)/25)*25),max:Math.max(125,Math.ceil((largest+75)/25)*25)};
+  return {min:Math.max(-100,Math.floor((smallest-35)/10)*10),max:Math.max(60,Math.ceil((largest+35)/10)*10)};
 }
 
 export function currencyBounds(visible) {
