@@ -385,7 +385,9 @@ function gamesContent(day,streak) {
       <button class="secondary" data-page="multi">Play with friends</button></div></section>
     <section class="games-section" aria-labelledby="arcade-section"><h2 id="arcade-section">Arcade</h2>
       <div class="friends-card"><div><h3>Trolley Trouble: Night Shift</h3><p>Knock rival trolleys out of 29 supermarket aisles. Stock up on food power-ups between runs.</p></div>
-      <a class="secondary" href="/trolley-trouble/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Trolley Trouble</a></div></section>
+      <a class="secondary" href="/trolley-trouble/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Trolley Trouble</a></div>
+      <div class="friends-card" style="margin-top:12px"><div><h3>Jiggle World Tour</h3><p>Play through seven worlds and unlock new hands and gloves along the way.</p></div>
+      <a class="secondary" href="/jiggle/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Jiggle</a></div></section>
     <section class="games-section" aria-labelledby="soon-title"><h2 id="soon-title">Coming soon</h2>
       <article class="friends-card present-preview">
         <svg viewBox="0 0 132 84" width="132" height="84" aria-hidden="true">
