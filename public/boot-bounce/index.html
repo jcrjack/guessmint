@@ -30,7 +30,7 @@ h1{margin:2px 0 0;font:900 clamp(34px,6.5vw,66px)/.91 Georgia,serif;letter-spaci
 .scoreboard{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px}
 .field-name{display:block;font:800 15px/1.2 system-ui,sans-serif}.score{font-weight:850;font-variant-numeric:tabular-nums}.scoreboard span:last-child{white-space:nowrap}
 .field{position:relative;width:100%;background:#29593e}
-canvas{display:block;width:100%;height:auto;aspect-ratio:780/430}
+canvas{display:block;width:100%;height:auto;aspect-ratio:780/430;cursor:pointer;touch-action:manipulation}
 .field-badge{position:absolute;top:9px;left:10px;border:1px solid #f8f3df66;border-radius:3px;background:#143527df;color:#fff7e4;padding:4px 6px;font-size:10px;letter-spacing:.07em;font-weight:800}
 .controls{padding:10px 12px 12px}
 .meter-head{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:12px;font-weight:750;margin-bottom:5px}
@@ -70,7 +70,7 @@ kbd{font:700 10px/1 system-ui,sans-serif;letter-spacing:.06em;border:1px solid #
     <div class="controls">
       <div class="meter-head"><span id="aimLabel">Time your kick for the green zone</span><button id="steady" class="steady" type="button" aria-pressed="false">Steady aim</button></div>
       <div class="meter" aria-hidden="true"><div id="zone" class="zone"></div><div id="sweet" class="sweet"></div><span id="needle" class="needle"></span></div>
-      <div class="act"><p id="status" class="feedback" role="status" aria-live="polite">Gold in the middle is a perfect kick.</p><button class="kick" id="kick" type="button">Kick <kbd>SPACE</kbd></button></div>
+      <div class="act"><p id="status" class="feedback" role="status" aria-live="polite">Tap the pitch or press Kick. Aim for gold.</p><button class="kick" id="kick" type="button">Kick <kbd>SPACE</kbd></button></div>
     </div>
   </section>
   <aside class="shop" aria-label="Kit upgrades">
@@ -161,6 +161,7 @@ function kick(now=performance.now()){
   setTimeout(()=>by('kick').setAttribute('aria-disabled','false'),410);
 }
 by('kick').addEventListener('click',()=>kick());
+canvas.addEventListener('click',()=>kick());
 by('steady').addEventListener('click',()=>{
   state.steady=!state.steady;timingStart=performance.now();save();sync();
   by('status').textContent=state.steady?'Steady aim guarantees an on-target kick.':'Timing challenge back on.';
@@ -169,7 +170,8 @@ window.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target?.closest?.('input,select,textarea,[contenteditable="true"]'))return;
   const hotkey=/^(?:Digit|Numpad)([123])$/.exec(e.code);
   if(hotkey){
-    if(e.target?.closest?.('button,a')||(/^Numpad/.test(e.code)&&!/[123]/.test(e.key||'')))return;
+    const interactive=e.target?.closest?.('button,a');
+    if((interactive&&interactive.id!=='kick')||(/^Numpad/.test(e.code)&&!/[123]/.test(e.key||'')))return;
     e.preventDefault();buy(Number(hotkey[1])-1,true);return;
   }
   if(e.code!=='Space'&&e.code!=='KeyK')return;
