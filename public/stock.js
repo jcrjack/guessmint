@@ -1,23 +1,23 @@
 import {reviewStocks} from './chart-review.js';
-import {currencyBounds,stockBounds,stockRevealIndex,stockSamples,stockScore} from './stock-rules.js';
+import {stockBounds,stockRevealIndex,stockSamples,stockScore} from './stock-rules.js';
 
 let stockState;
 const stockFormat=value=>(value>0?'+':'')+Math.round(value)+'%';
 const stockDate=value=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'2-digit',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z'));
 
-export function showStockGame(mount,{api,day,unlimited,escape,share,currency=false}) {
+export function showStockGame(mount,{api,day,unlimited,escape,share}) {
   const session={mount,api,day,unlimited,escape,share,challenge:null,guess:[],result:null,scores:[]};
   stockState=session;
-  mount.innerHTML=`<h2 tabindex="-1">${currency?'Currency Graph':'Stock Graph'}</h2><p>Loading the daily chart…</p>`;
+  mount.innerHTML=`<h2 tabindex="-1">Stock Graph</h2><p>Loading the daily chart…</p>`;
   void (async ()=>{
     try {
-      const market=await api(currency?'currency':'stocks');
+      const market=await api('stocks');
       if (stockState!==session || !mount.isConnected) return;
       session.market=market;
       if (market.available && market.challenge) return stockRound(session,market.challenge);
     } catch(error) {
       if(stockState!==session || !mount.isConnected)return;
-      mount.innerHTML='<h2>'+ (currency?'Currency Graph':'Stock Graph')+'</h2><p>'+escape(error.message)+'</p><button class="secondary" data-page="'+(currency?'currency':'stock')+'">Retry</button>';
+      mount.innerHTML='<h2>'+ ('Stock Graph')+'</h2><p>'+escape(error.message)+'</p><button class="secondary" data-page="'+('stock')+'">Retry</button>';
       return;
     }
     mount.textContent='Today’s chart is unavailable.';
@@ -65,20 +65,19 @@ function stockRound(session,challenge) {
   session.guess=challenge.result?.guess??[];
   session.result=challenge.result??null;
   const sample=challenge.dates;
-  const currency=challenge.kind==='currency';
   const hints=challenge.clue?.checkpoints??[];
   let shown=0;
-  mount.innerHTML=`<div class="stock-heading"><div><span class="category">${currency?escape(challenge.symbol):'Stock '+(challenge.round+1)+' of 3 · '+escape(challenge.symbol)}</span>
+  mount.innerHTML=`<div class="stock-heading"><div><span class="category">${'Stock '+(challenge.round+1)+' of 3 · '+escape(challenge.symbol)}</span>
     <h2 tabindex="-1">${escape(challenge.name)}</h2></div><span class="stock-dates">${stockDate(sample[0])} – ${stockDate(sample.at(-1))}</span></div>
-    ${currency?'<p>How much was €1 worth? Draw the missing exchange rate from the end of the visible line to the right edge.</p>':briefing(challenge,escape)}
+    ${briefing(challenge,escape)}
     <div class="stock-chart" role="group" aria-label="Draw the missing trend"><canvas aria-label="Chart with the opening stretch visible"></canvas></div>
-    <div class="stock-legend"><span>${currency?'Known rates':'Known prices'}</span><span>Your line</span><span class="actual-key" hidden>${currency?'Actual rates':'Actual prices'}</span></div>
+    <div class="stock-legend"><span>Known prices</span><span>Your line</span><span class="actual-key" hidden>Actual prices</span></div>
     <details class="stock-keys"><summary>Draw with the keyboard</summary>
       <div class="stock-key-group"><label for="chart-week">Point</label><input id="chart-week" type="range" min="1" max="${stockSamples-stockRevealIndex-1}" value="1">
-      <label for="chart-return">${currency?'Exchange rate':'Return'}</label><input id="chart-return" type="range" step="${currency?'0.00001':'1'}"><button type="button" class="secondary" data-stock="place">Set point</button></div><output></output></details>
+      <label for="chart-return">Return</label><input id="chart-return" type="range" step="1"><button type="button" class="secondary" data-stock="place">Set point</button></div><output></output></details>
     <p class="stock-result" role="status"></p>
     <div class="actions"><button type="button" class="primary" data-stock="submit" disabled>Reveal &amp; score</button><button type="button" class="secondary" data-stock="clear">Clear line</button><button type="button" class="primary" data-stock="share" hidden>Share score</button></div>
-    ${currency?'<small class="stock-source">Source: ECB statistics. Rates quoted per euro. Chart displays selected published observations.</small>':'<small class="stock-source"><a href="https://www.kaggle.com/datasets/unmoved/magnificent-7-past-10-years-prices-updated-daily" target="_blank" rel="noopener">Historical prices from Kaggle</a> · 48 sampled trading days</small>'}
+    ${'<small class="stock-source"><a href="https://www.kaggle.com/datasets/unmoved/magnificent-7-past-10-years-prices-updated-daily" target="_blank" rel="noopener">Historical prices from Kaggle</a> · 48 sampled trading days</small>'}
     <div class="stock-actions"></div>`;
   const canvas=mount.querySelector('canvas');
   const ctx=canvas.getContext('2d');
@@ -90,11 +89,11 @@ function stockRound(session,challenge) {
   const point=mount.querySelector('#chart-week');
   const slider=mount.querySelector('#chart-return');
   const keyboard=mount.querySelector('.stock-keys');
-  const bounds=currency?currencyBounds(challenge.visible):stockBounds(challenge.visible);
-  const labelValue=currency?value=>value.toFixed(value>=10?2:4):stockFormat;
+  const bounds=stockBounds(challenge.visible);
+  const labelValue=stockFormat;
   let pending=false;
   session.hideCrowd=false;
-  const resolution=currency?1e5:10;
+  const resolution=10;
   slider.min=bounds.min;
   slider.max=bounds.max;
   slider.value=Math.round(challenge.visible.at(-1)*resolution)/resolution;
@@ -134,7 +133,7 @@ function stockRound(session,challenge) {
     if(canvas.width!==backingWidth || canvas.height!==backingHeight){canvas.width=backingWidth;canvas.height=backingHeight;}
     ctx.setTransform(ratio,0,0,ratio,0,0);
     ctx.clearRect(0,0,width,height);
-    const left=currency?62:49,right=width-15,top=17,bottom=height-29;
+    const left=49,right=width-15,top=17,bottom=height-29;
     const x=index=>left+index*(right-left)/last;
     const y=value=>Math.max(top,Math.min(bottom,bottom-(value-bounds.min)*(bottom-top)/(bounds.max-bounds.min)));
     ctx.fillStyle='#dbeac612';ctx.fillRect(x(stockRevealIndex),top,right-x(stockRevealIndex),bottom-top);
@@ -146,7 +145,7 @@ function stockRound(session,challenge) {
     }
     ctx.fillStyle='#e1dccf';ctx.fillText(stockDate(sample[0]),left,height-9);
     const finalLabel=stockDate(sample.at(-1));ctx.fillText(finalLabel,right-ctx.measureText(finalLabel).width,height-9);
-    if(!currency){
+    {
       for(const index of [11,23,35]){
         const month=new Intl.DateTimeFormat('en-GB',{month:'short',timeZone:'UTC'}).format(new Date(sample[index]+'T00:00:00Z'));
         const pos=x(index);
@@ -167,7 +166,7 @@ function stockRound(session,challenge) {
       ctx.stroke();
     };
     drawLine(challenge.visible,0,'#f5edde');
-    if(!currency&&!session.result){
+    if(!session.result){
       ctx.beginPath();ctx.fillStyle='#f5edde';ctx.arc(x(stockRevealIndex),y(initial),4.5,0,Math.PI*2);ctx.fill();
     }
     if(!session.hideCrowd)for(const line of session.result?.lines??[])drawLine([initial,...line],stockRevealIndex,'rgba(213,168,237,.35)');
@@ -185,13 +184,13 @@ function stockRound(session,challenge) {
     session.guess=guess;
     submit.disabled=guess.length!==last-stockRevealIndex;
     finish.hidden=!guess.length||!submit.disabled;
-    if(!currency)result.textContent=guess.length?'Your endpoint: '+stockFormat(guess.at(-1))+' on '+stockDate(sample[stockRevealIndex+guess.length]):'';
+    result.textContent=guess.length?'Your endpoint: '+stockFormat(guess.at(-1))+' on '+stockDate(sample[stockRevealIndex+guess.length]):'';
     plot();
   }
 
   function paintPointer(event) {
     const rect=canvas.getBoundingClientRect();
-    const left=currency?62:49;
+    const left=49;
     const x=(event.clientX-rect.left-left)/(rect.width-left-15);
     const y=(event.clientY-rect.top-17)/(rect.height-46);
     const index=Math.max(stockRevealIndex,Math.min(last,Math.round(x*last)));
@@ -232,7 +231,7 @@ function stockRound(session,challenge) {
     submit.hidden=clear.hidden=keyboard.hidden=finish.hidden=true;
     shareButton.hidden=false;
     mount.querySelector('.actual-key').hidden=false;
-    result.textContent=`${session.result.score}/100 · Typical error ${session.result.average}${currency?'% of the opening rate':' percentage points'}`;
+    result.textContent=`${session.result.score}/100 · Typical error ${session.result.average} percentage points`;
     bounds.min=Math.min(bounds.min,...session.result.actual);
     bounds.max=Math.max(bounds.max,...session.result.actual);
     if(session.result.company)reviewStocks(mount,session,challenge,plot,stockRound);
@@ -241,11 +240,11 @@ function stockRound(session,challenge) {
   clear.addEventListener('click',()=>{marks.clear();result.textContent='';updateGuess();});
   shareButton.addEventListener('click',()=>{
     const link=new URL('./',location.href);
-    link.searchParams.set('game',currency?'currency':'stock');
-    const complete=!currency&&session.scores.length===3;
+    link.searchParams.set('game','stock');
+    const complete=session.scores.length===3;
     const chart=complete?'Three-stock average':challenge.symbol;
     const points=complete?Math.round(session.scores.reduce((a,b)=>a+b,0)/3):session.result.score;
-    void session.share(`Cureo ${currency?'Currency Graph':'Stock Graph'} · ${chart}\n${points}/100 · Can you draw a closer line?`,link.href);
+    void session.share(`Cureo Stock Graph · ${chart}\n${points}/100 · Can you draw a closer line?`,link.href);
   });
   submit.addEventListener('click',async()=>{
     if(submit.disabled)return;
@@ -253,7 +252,7 @@ function stockRound(session,challenge) {
     const guess=session.guess.slice();
     submit.disabled=true;
     try {
-      session.result=await session.api(currency?'currency':'stocks/submit?round='+challenge.round,{id:challenge.id,guess});
+      session.result=await session.api('stocks/submit?round='+challenge.round,{id:challenge.id,guess});
       session.guess=session.result.guess;
       reveal();
     } catch(error) { result.textContent=error.message;pending=false;clear.disabled=false;submit.disabled=false; }

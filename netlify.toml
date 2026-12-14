@@ -4,7 +4,7 @@ functions = "netlify/functions"
 
 [[redirects]]
 from = "/api/currency"
-to = "/.netlify/functions/currency"
+to = "https://cureo.jackmaltbysmith.workers.dev/api/currency"
 status = 200
 force = true
 

@@ -219,10 +219,7 @@ input::placeholder{color:#74695a}
 .coming-card{background:var(--panel)}
 .unlimited-lobby{margin-top:17px;padding:16px;background:var(--shade);border:1px solid var(--line);border-radius:9px}
 .game .practice-title{margin-top:20px}
-[data-mode=currency] .hero,[data-mode=currency] #rail,[data-mode=currency] .game::before{display:none}
-[data-mode=currency] .desk{display:block;max-width:870px;margin:28px auto}
 @media(max-width:600px){
-  [data-mode=currency] .desk{margin:14px auto}
 }
 
 .stock-review {margin-top:20px;overflow-wrap:anywhere}
@@ -232,7 +229,11 @@ input::placeholder{color:#74695a}
 .stock-review th:first-child,.stock-review td:first-child {text-align:left}
 .stock-summary {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#e8ded0;color:#24211e;padding:16px;border-radius:12px;font-weight:800}
 .stock-actions button {margin-top:12px}
-.stock-feature .primary {flex-shrink:0}
+.games-section .present-preview{background:#efe7da;color:#24211e;justify-content:flex-start;gap:22px}
+.present-preview div{flex:1 1 225px}
+.present-preview .micro{color:#814039}
+.present-preview svg{flex:none}
+@media(max-width:520px){.games-section .present-preview{gap:8px}.present-preview svg{width:95px;height:62px}}
 #stock-game [hidden] {display:none}
 #stock-game details {margin:12px 0}
 #stock-game details summary {font-weight:800;cursor:pointer}

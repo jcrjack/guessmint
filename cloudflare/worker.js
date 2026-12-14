@@ -1,7 +1,6 @@
 import {londonDay} from './charts.js';
 export {MarketDay} from './charts.js';
 const gameOrigin = 'https://back-it-daily-market.exoticpenny8.chatgpt.site';
-const currencyFunction = 'https://leafy-profiterole-7e3c45.netlify.app/.netlify/functions/currency';
 
 export default {
   async fetch(request, env) {
@@ -16,9 +15,8 @@ export default {
       return env.CHARTS.get(env.CHARTS.idFromName(day)).fetch(new Request(url, request));
     }
 
-    const target = url.pathname === '/api/currency'
-      ? new URL(currencyFunction)
-      : new URL(url.pathname, gameOrigin);
+    if (url.pathname === '/api/currency') return Response.json({error:'Currency Graph has retired. Open Stock Graph instead.'},{status:410});
+    const target = new URL(url.pathname, gameOrigin);
     target.search = url.search;
 
     const headers = new Headers();
