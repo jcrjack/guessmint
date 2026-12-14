@@ -36,8 +36,7 @@ function briefing(c,esc){
   const pct=n=>(n>0?'+':'')+n.toFixed(1)+'%';
   const money=n=>'$'+(n/1e9).toFixed(1)+'bn';
   const start=c.visible.at(-1);
-  const recent=c.visible.at(-4);
-  const move=start-recent;
+  const change=(key)=>{const rate=100*(now[key]/before[key]-1);return Math.abs(rate)<.05?'held steady':(rate>0?'rose ':'fell ')+Math.abs(rate).toFixed(1)+'%'};
   const metrics=before?['revenue','profit','eps'].map((key,i)=>{
     const fmt=i===2?v=>'$'+v.toFixed(2):money;
     return '<div><dt>'+['Sales','Net profit','Profit per share'][i]+'</dt><dd>'+pct(100*(now[key]/before[key]-1))+'</dd><small>'+fmt(before[key])+' → '+fmt(now[key])+'</small></div>';
@@ -45,18 +44,24 @@ function briefing(c,esc){
   const link=(url,title)=>'<a target="_blank" rel="noopener" href="'+esc(url)+'">'+title+'</a>';
   return `<section class="sg-file">
     <p>${profile[0]}</p>
-    ${metrics?`<small>Annual results · ${before.end.slice(0,4)} to ${now.end.slice(0,4)} · year ended ${stockDate(now.end)}</small>
-    <dl>${metrics}</dl>`:''}
-    <details><summary>What could move the price?</summary>
+    ${before?`<p class="sg-facts"><b>${before.end.slice(0,4)} → ${now.end.slice(0,4)}</b> · Sales ${change('revenue')}. Profit ${change('profit')}.</p>`:''}
+    <details><summary>More clues about ${esc(c.name)}</summary>
     <p>${profile[1]}</p>
+    ${metrics?`<small>Annual results · year ended ${stockDate(now.end)}</small><dl>${metrics}</dl>`:''}
     ${before?`<p>For every $100 in sales, ${esc(c.name)} kept $${(now.profit/now.revenue*100).toFixed(1)} in profit, compared with $${(before.profit/before.revenue*100).toFixed(1)} the year before. Profit per share spreads those earnings across shares, including potential new shares.</p>`:''}
     ${clue?`<p>${esc(clue.event)} ${link(clue.url,'Product news')}</p><p>${esc(clue.plan)} ${link(clue.planSource,'Investment plans')}</p>`:''}
     <p>Even strong results can send a share down if investors expected more. These figures give you background, not a rule for where to draw.</p></details>
     </section>
-    <div class="sg-guide"><strong>Pick up at ${pct(start)} · ${stockDate(c.dates[stockRevealIndex])}</strong>
-    <p>Since ${stockDate(c.dates[stockRevealIndex-3])}, the line ${Math.abs(move)<0.05?'ended level':'moved '+(move>0?'up ':'down ')+Math.abs(move).toFixed(1)+' percentage points'}. At this point, $100 invested at the start would be worth $${(100+start).toFixed(2)}.</p>
-    <p>Drag from the dot or tap a few points up to the right edge. We join the dots and score all 36 missing points, so the bends count too.</p>
-    ${clue?.checkpoints?.length?'<button type="button" class="secondary" data-hint>Show a price hint</button><div class="sg-hints" aria-live="polite"></div>':''}</div>`;
+    <section class="sg-guide">
+      <p>After three months, $100 in ${esc(c.name)} was worth <b>$${(100+start).toFixed(2)}</b>. Guess the next nine months.</p>
+      <strong data-prompt aria-live="polite"></strong>
+      <div class="sg-picks">
+        <button type="button" data-dir="1">↗ Up</button>
+        <button type="button" data-dir="0">→ Flat</button>
+        <button type="button" data-dir="-1">↘ Down</button>
+      </div>
+      <p data-tip></p>
+    </section>`;
 }
 
 function stockRound(session,challenge) {
@@ -67,16 +72,21 @@ function stockRound(session,challenge) {
   const sample=challenge.dates;
   const hints=challenge.clue?.checkpoints??[];
   let shown=0;
-  mount.innerHTML=`<div class="stock-heading"><div><span class="category">${'Stock '+(challenge.round+1)+' of 3 · '+escape(challenge.symbol)}</span>
-    <h2 tabindex="-1">${escape(challenge.name)}</h2></div><span class="stock-dates">${stockDate(sample[0])} – ${stockDate(sample.at(-1))}</span></div>
+  mount.innerHTML=`<div class="stock-heading"><div><span class="beta-tag">Beta</span> <span class="category">${'Stock '+(challenge.round+1)+' of 3 · '+escape(challenge.symbol)}</span>
+    <h2 tabindex="-1">${session.result?escape(challenge.name)+' · Your result':'What happened to '+escape(challenge.name)+'’s share price?'}</h2></div><span class="stock-dates">${stockDate(sample[0])} – ${stockDate(sample.at(-1))}</span></div>
     ${briefing(challenge,escape)}
     <div class="stock-chart" role="group" aria-label="Draw the missing trend"><canvas aria-label="Chart with the opening stretch visible"></canvas></div>
     <div class="stock-legend"><span>Known prices</span><span>Your line</span><span class="actual-key" hidden>Actual prices</span></div>
+    <div class="sg-tools">
+      <button type="button" class="primary" data-stock="submit" disabled>Reveal my score</button>
+      <button type="button" class="secondary" data-stock="clear">Start over</button>
+      ${hints.length?'<button type="button" class="secondary" data-hint>Get a hint</button><div class="sg-hints" aria-live="polite"></div>':''}
+      <button type="button" class="primary" data-stock="share" hidden>Share score</button>
+    </div>
+    <p class="stock-result" role="status"></p>
     <details class="stock-keys"><summary>Draw with the keyboard</summary>
       <div class="stock-key-group"><label for="chart-week">Point</label><input id="chart-week" type="range" min="1" max="${stockSamples-stockRevealIndex-1}" value="1">
       <label for="chart-return">Return</label><input id="chart-return" type="range" step="1"><button type="button" class="secondary" data-stock="place">Set point</button></div><output></output></details>
-    <p class="stock-result" role="status"></p>
-    <div class="actions"><button type="button" class="primary" data-stock="submit" disabled>Reveal &amp; score</button><button type="button" class="secondary" data-stock="clear">Clear line</button><button type="button" class="primary" data-stock="share" hidden>Share score</button></div>
     ${'<small class="stock-source"><a href="https://www.kaggle.com/datasets/unmoved/magnificent-7-past-10-years-prices-updated-daily" target="_blank" rel="noopener">Historical prices from Kaggle</a> · 48 sampled trading days</small>'}
     <div class="stock-actions"></div>`;
   const canvas=mount.querySelector('canvas');
@@ -118,9 +128,9 @@ function stockRound(session,challenge) {
     if(session.result||pending||shown>=hints.length)return;
     const {index,low}=hints[shown++];
     const row=document.createElement('span');
-    row.textContent=stockDate(sample[index])+' · '+stockFormat(low)+' to '+stockFormat(low+10);
+    row.textContent='Aim for the gold mark · '+stockDate(sample[index])+' · '+stockFormat(low)+' to '+stockFormat(low+10);
     mount.querySelector('.sg-hints').append(row);
-    hint.textContent='Show second hint';
+    hint.textContent='Next hint';
     hint.hidden=shown===hints.length;
     plot();
   };
@@ -167,13 +177,41 @@ function stockRound(session,challenge) {
     };
     drawLine(challenge.visible,0,'#f5edde');
     if(!session.result){
-      ctx.beginPath();ctx.fillStyle='#f5edde';ctx.arc(x(stockRevealIndex),y(initial),4.5,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.fillStyle='#f5edde';ctx.arc(x(stockRevealIndex),y(initial),5,0,Math.PI*2);ctx.fill();
+      if(!session.guess.length){
+        ctx.fillStyle='#ffda94';
+        ctx.font='bold 13px Nunito, sans-serif';
+        ctx.fillText('Start here →',x(stockRevealIndex)-12,y(initial)-21);
+        ctx.fillRect(right-2,top,3,bottom-top);
+      }
     }
     if(!session.hideCrowd)for(const line of session.result?.lines??[])drawLine([initial,...line],stockRevealIndex,'rgba(213,168,237,.35)');
     drawLine([initial,...session.guess],stockRevealIndex,'#f0c787');
     if(session.result)drawLine([initial,...session.result.actual],stockRevealIndex,'#afe593');
   }
 
+  const prompt=mount.querySelector('[data-prompt]');
+  const tip=mount.querySelector('[data-tip]');
+  const picks=mount.querySelector('.sg-picks');
+  const targets=[23,35,last];
+  function guide(){
+    const end=stockRevealIndex+session.guess.length;
+    const step=targets.findIndex(i=>i>end);
+    for(const button of picks.querySelectorAll('button'))button.disabled=step<0;
+    prompt.textContent=step<0?'Line complete! Tap “Reveal my score”.':
+      'Step '+(step+1)+' of 3 · Tap what happened next';
+    tip.textContent=step<0?'You can still adjust your line on the chart.':
+      'Each tap draws about three months. You can also drag from the dot to the right edge.';
+  }
+  for(const button of picks.querySelectorAll('button'))button.onclick=()=>{
+    if(pending||session.result)return;
+    const next=targets.find(i=>i>stockRevealIndex+session.guess.length);
+    if(next===undefined)return;
+    const level=(session.guess.at(-1)??initial)+Number(button.dataset.dir)*10;
+    marks.set(next,Math.max(bounds.min,Math.min(bounds.max,level)));
+    updateGuess();
+    if(submit.disabled===false)submit.focus?.({preventScroll:true});
+  };
   function updateGuess() {
     const entries=[[stockRevealIndex,initial],...[...marks].sort(([a],[b])=>a-b)];
     const guess=[];
@@ -184,6 +222,7 @@ function stockRound(session,challenge) {
     session.guess=guess;
     submit.disabled=guess.length!==last-stockRevealIndex;
     finish.hidden=!guess.length||!submit.disabled;
+    guide();
     result.textContent=guess.length?'Your endpoint: '+stockFormat(guess.at(-1))+' on '+stockDate(sample[stockRevealIndex+guess.length]):'';
     plot();
   }
@@ -193,7 +232,7 @@ function stockRound(session,challenge) {
     const left=49;
     const x=(event.clientX-rect.left-left)/(rect.width-left-15);
     const y=(event.clientY-rect.top-17)/(rect.height-46);
-    const index=Math.max(stockRevealIndex,Math.min(last,Math.round(x*last)));
+    const index=event.clientX-rect.left>=rect.width-23?last:Math.max(stockRevealIndex,Math.min(last,Math.round(x*last)));
     const value=bounds.max-Math.max(0,Math.min(1,y))*(bounds.max-bounds.min);
     if(index>stockRevealIndex && (!drag || index>=drag.index)){
       if(drag && index>drag.index) for(let i=drag.index+1;i<index;i++)marks.set(i,drag.value+(value-drag.value)*(i-drag.index)/(index-drag.index));
@@ -228,10 +267,14 @@ function stockRound(session,challenge) {
   function reveal() {
     const guide=mount.querySelector('.sg-guide');
     if(guide)guide.hidden=true;
+    if(hint)hint.hidden=true;
+    const shownHints=mount.querySelector('.sg-hints');
+    if(shownHints)shownHints.hidden=true;
+    mount.querySelector('h2').textContent=challenge.name+' · Your result';
     submit.hidden=clear.hidden=keyboard.hidden=finish.hidden=true;
     shareButton.hidden=false;
     mount.querySelector('.actual-key').hidden=false;
-    result.textContent=`${session.result.score}/100 · Typical error ${session.result.average} percentage points`;
+    result.textContent=`${session.result.score}/100 · Your guess ended at ${stockFormat(session.guess.at(-1))}. The real price finished at ${stockFormat(session.result.actual.at(-1))} compared with the start of the year shown.`;
     bounds.min=Math.min(bounds.min,...session.result.actual);
     bounds.max=Math.max(bounds.max,...session.result.actual);
     if(session.result.company)reviewStocks(mount,session,challenge,plot,stockRound);
@@ -263,5 +306,5 @@ function stockRound(session,challenge) {
   });
   resize.observe(canvas);
   document.fonts.ready.then(()=>{if(canvas.isConnected)plot();});
-  if(session.result)reveal();else plot();
+  if(session.result)reveal();else {guide();plot();}
 }

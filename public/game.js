@@ -364,7 +364,7 @@ function boardContent() {
 
 const gameCatalog=[
   {page:'daily',title:'Daily Market',category:'TRIVIA',detail:'Find a rare answer and grow your portfolio in five rounds.',action:'Play daily'},
-  {page:'stock',title:'Stock Graph',category:'THREE DAILY CHARTS',detail:'Read the clues, draw the missing months and compare your line with other players.',action:'Play Stock Graph'}
+  {page:'stock',title:'Stock Graph',category:'THREE DAILY CHARTS',detail:'Up, flat or down? Make three quick picks per company or draw your own line.',action:'Play Stock Graph'}
 ];
 
 function dailyAction() {
@@ -374,28 +374,28 @@ function dailyAction() {
 function gamesContent(day,streak) {
   const featured=gameCatalog.map(card=>`<article class="catalog-card ${card.page==='daily'?'catalog-featured':''}">
     <div class="catalog-art ${card.page}" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-    <div class="catalog-body"><span class="micro">${card.category}</span><h3>${card.title}</h3><p>${card.detail}</p>
+    <div class="catalog-body"><span class="micro">${card.category}</span><h3>${card.title}${card.page==='stock'?' <span class="beta-tag">Beta</span>':''}</h3><p>${card.detail}</p>
     <button class="primary" data-page="${card.page}">${card.action}</button></div></article>`).join('');
   return `<section class="daily-strip" aria-label="Today on Cureo"><div><span class="micro">TODAY</span><strong>${day}</strong></div>
     <div><span class="micro">NEXT DAILY IN</span><strong class="timer" id="daily-clock">—</strong></div>
     ${streak?`<div><span class="micro">YOUR STREAK</span><strong>${streak} ${streak===1?'day':'days'}</strong></div>`:''}</section>
-    <section class="games-section" aria-labelledby="daily-section"><h2 id="daily-section" tabindex="-1">Daily games</h2><div class="game-catalog">${featured}</div></section>
-    <section class="games-section" aria-labelledby="group-section"><h2 id="group-section">Multiplayer</h2>
-      <div class="friends-card"><div><h3>General Knowledge</h3><p>Create a private lobby and send your friends the room code.</p></div>
-      <button class="secondary" data-page="multi">Play with friends</button></div></section>
-    <section class="games-section" aria-labelledby="arcade-section"><h2 id="arcade-section">Arcade</h2>
-      <div class="friends-card"><div><h3>Trolley Trouble: Night Shift</h3><p>Knock rival trolleys out of 29 supermarket aisles. Stock up on food power-ups between runs.</p></div>
-      <a class="secondary" href="/trolley-trouble/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Trolley Trouble</a></div>
-      <div class="friends-card" style="margin-top:12px"><div><h3>Jiggle World Tour</h3><p>Play through seven worlds and unlock new hands and gloves along the way.</p></div>
-      <a class="secondary" href="/jiggle/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Jiggle</a></div></section>
-    <section class="games-section" aria-labelledby="soon-title"><h2 id="soon-title">Coming soon</h2>
+    <section class="games-section" aria-labelledby="daily-section"><h2 id="daily-section" tabindex="-1">Daily games</h2><p class="beta-note"><span class="beta-tag">Beta</span> Everyone can play. We’re still improving these games using your feedback.</p><div class="game-catalog">${featured}</div></section>
+    <section class="games-section" aria-labelledby="soon-title"><h2 id="soon-title">Christmas games</h2>
       <article class="friends-card present-preview">
         <svg viewBox="0 0 132 84" width="132" height="84" aria-hidden="true">
         <defs><g id="parcel"><rect x="-16" y="0" width="32" height="28" rx="3" fill="currentColor"/><rect x="-18" y="-5" width="36" height="9" rx="2" fill="currentColor"/><path d="M-16 5H16" stroke="#24211e" opacity=".24"/><path d="M0 28V-5C-26-24-4-29 0-5C5-29 25-23 0-5" fill="none" stroke="#f7dfab" stroke-width="4"/></g></defs>
         <use href="#parcel" transform="translate(23 44) rotate(-6)" color="#35614e"/><use href="#parcel" transform="translate(66 32) rotate(8)" color="#a43931"/><use href="#parcel" transform="translate(110 44) rotate(4)" color="#35614e"/>
         </svg>
-        <div><span class="micro">CHRISTMAS · IN TESTING</span><h3>The Wrong Present</h3><p>One present doesn’t fit the clue. Can you spot it before your mate does?</p></div>
-      </article></section>`;
+        <div><span class="micro">FREE · SOLO OR TWO PLAYERS</span><h3>The Wrong Present <span class="beta-tag">Beta</span></h3><p>One present doesn’t fit the clue. Can you spot it before your mate does?</p></div>
+      <a class="primary present-link" href="/wrong-present/">Play The Wrong Present</a></article></section>
+    <section class="games-section" aria-labelledby="group-section"><h2 id="group-section">Multiplayer</h2>
+      <div class="friends-card"><div><h3>General Knowledge</h3><p>Create a private lobby and send your friends the room code.</p></div>
+      <button class="secondary" data-page="multi">Play with friends</button></div></section>
+    <section class="games-section" aria-labelledby="arcade-section"><h2 id="arcade-section">Arcade</h2>
+      <div class="friends-card"><div><h3>Trolley Trouble: Night Shift <span class="beta-tag">Beta</span></h3><p>Play the Daily Shift for free. Knock rival trolleys out of the aisle and use food for power-ups.</p></div>
+      <a class="secondary" href="/trolley-trouble/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Trolley Trouble</a></div>
+      <div class="friends-card" style="margin-top:12px"><div><h3>Jiggle World Tour <span class="beta-tag">Beta</span></h3><p>Play through seven worlds and unlock new hands and gloves along the way.</p></div>
+      <a class="secondary" href="/jiggle/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Jiggle</a></div></section>`;
 }
 
 function render() {

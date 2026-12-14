@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c342f">
+<title>The Wrong Present | Cureo</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#fff5df;--gold:#ffd891;--ink:#24211e}
+body{margin:0;background:#0c342f;color:var(--paper);font:16px/1.4 Nunito,'Avenir Next',sans-serif;min-height:100svh}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+header,main{margin:auto;text-align:center}
+header{max-width:1140px;display:flex;align-items:center;justify-content:space-between;padding:24px 5%}
+a,button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+a{text-decoration:none;font-weight:800}
+header a,header button{background:#0d352fe6;padding:9px 16px;border:1px solid #fff3;border-radius:28px;font-size:14px}
+button{border:0;background:none}
+:focus-visible{outline:3px solid #ffdf6e;outline-offset:5px}
+main{max-width:650px;padding:0 16px 32px}
+h1,h2,p{margin:0}
+h1{font:700 clamp(34px,6.2vw,60px)/1.09 Georgia,serif;letter-spacing:-.045em}
+h1 em{color:var(--gold)}
+#date{font-size:12px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;margin:0 0 9px}
+#progress{display:flex;gap:7px;justify-content:center;align-items:center;font-weight:800;font-size:14px;margin:18px auto 10px}
+#progress i{width:27px;height:6px;background:#ffffff36;border-radius:4px}
+#progress i:first-child{margin-left:7px}
+#progress .here{background:var(--paper)}
+#progress .hit{background:#9ee3b8}
+#progress .miss{background:#ff998f}
+#question{font-size:clamp(19px,3.8vw,24px);line-height:1.25;font-weight:800;min-height:2.5em;display:grid;place-content:center;text-wrap:balance}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:36px 24px;max-width:482px;margin:36px auto 20px}
+.gift{display:grid;position:relative;place-items:center;isolation:isolate;border-radius:7px;padding:0 12px;height:clamp(109px,16svh,145px);box-shadow:inset 0 -7px #0002,0 9px 11px #001b193d;background-color:var(--wrap);transition:transform .17s}
+.gift:first-child{--wrap:#b8423b;--silk:#f3c06b;background-image:radial-gradient(#f9d89a80 2px,transparent 2.5px);background-size:16px 16px}
+.gift:nth-child(2){--wrap:#64998a;--silk:#f9e3b9;background-image:repeating-linear-gradient(45deg,transparent 0 8px,#174c4733 8px 13px)}
+.gift:nth-child(3){--wrap:#edbe68;--silk:#ad3632;background-image:repeating-linear-gradient(90deg,transparent 0 14px,#fcf3c548 14px 20px),repeating-linear-gradient(0deg,transparent 0 14px,#9b4c2522 14px 20px)}
+.gift:last-child{--wrap:#984345;--silk:#99c9b1;background-image:radial-gradient(#ffdfb358 1.5px,transparent 2px),radial-gradient(#ffdfb358 2px,transparent 2.5px);background-position:0 0,10px 10px;background-size:20px 20px}
+.gift:before,.gift:after,.bow,.bow:before,.bow:after{content:'';position:absolute}
+.gift:before{inset:0 -4px auto;height:20%;border-radius:5px;background:inherit;box-shadow:inset 0 3px #fff2,0 5px #240b072f;transition:transform .3s}
+.gift:after{width:15%;height:100%;top:0;background:var(--silk);box-shadow:inset 3px 0 #fff2,inset -3px 0 #0001;z-index:-1}
+.bow{top:-9px;height:15px;width:21px;background:var(--silk);border-radius:5px;box-shadow:inset 0 -4px #0002;transition:transform .3s}
+.bow:before,.bow:after{border:7px solid var(--silk);width:27px;height:11px;bottom:3px;border-radius:50% 50% 0 50%;right:14px;transform:rotate(19deg);z-index:-1}
+.bow:after{left:14px;transform:scaleX(-1) rotate(19deg)}
+.tag{position:relative;display:grid;place-items:center;background:var(--paper);color:var(--ink);font-weight:900;font-size:clamp(16px,3vw,21px);line-height:1.13;padding:9px 8px;min-width:75%;border-radius:4px;box-shadow:0 3px 4px #23180733;transform:translateY(7px) rotate(-2deg);overflow-wrap:anywhere}
+.gift:nth-child(even) .tag{transform:translateY(7px) rotate(2deg)}
+.letter{font:800 11px Nunito,sans-serif;color:#865b44;line-height:1.15;margin-bottom:2px}
+@media(hover:hover){.gift:enabled:hover{transform:translateY(-5px)}}
+.gift:disabled{cursor:default}
+.gift.opened:before,.gift.opened .bow{transform:translateY(-10px) rotate(-4deg)}
+.gift.right{outline:4px solid #aeedbd;outline-offset:3px}
+.gift.wrong{outline:4px solid #ff9182;outline-offset:3px}
+#feedback{font-size:16px;max-width:490px;margin:0 auto 12px;line-height:1.4;text-wrap:balance}
+#feedback strong{display:block;font-size:19px;color:var(--gold);margin-bottom:3px}
+.action{background:var(--paper);color:var(--ink);border-radius:32px;font-weight:900;padding:13px 26px;min-width:180px;box-shadow:0 3px #cfb692}
+.action:hover{background:#ffe3ac}
+dialog{background:#fff5df;color:var(--ink);max-width:min(380px,90vw);border:none;border-radius:18px;padding:27px}
+dialog::backdrop{background:#001c19bb}
+dialog p{margin:14px 0}
+dialog button,#review{border-radius:45px;background:#16473d;color:white;font-weight:800;padding:10px 18px}
+#score{font:700 70px Georgia,serif;margin:12px 0;color:var(--gold)}
+#recap{text-align:left;margin:16px auto;max-width:440px}
+#recap p{padding:12px 0;border-bottom:1px solid #ffffff38}
+#recap strong{display:block;color:var(--gold)}
+#shareStatus{margin:12px auto;overflow-wrap:anywhere}
+@media(max-width:540px){header{padding:14px 16px 20px}#choices{gap:33px 18px;margin:32px 5px 18px}.gift{padding:0 6px}#progress{margin:12px auto 8px}#date{font-size:10px}h1{font-size:clamp(30px,8.9vw,46px)}.tag{font-size:clamp(15px,4.4vw,19px)}}
+@media(max-height:720px){header{padding-block:10px}#choices{margin-block:29px 15px;gap:29px 16px}.gift{height:100px}#feedback{font-size:14px}#progress{margin:8px auto}#date{margin-bottom:4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.modebar{display:flex;justify-content:center;gap:4px;max-width:355px;background:#0826239c;padding:4px;border:1px solid #fff3;border-radius:32px;margin:17px auto 0}
+.modebar button{font-weight:800;font-size:14px;min-height:40px;padding:5px 13px;border-radius:28px;flex:1}
+.modebar [aria-pressed=true]{color:#173e35;background:#ffedc8}
+#help,#sound,header a{font-size:13px;padding:8px 13px}
+#sound{margin-left:auto;margin-right:8px}
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#confetti i{position:absolute;top:-30px;width:8px;height:13px;animation:snowfall 1.6s ease-in both}
+@keyframes snowfall{to{transform:translate(24px,105vh) rotate(600deg)}}
+#duel{background:#092f2e;border:1px solid #fff3;border-radius:20px;padding:22px;margin:18px auto;max-width:420px}
+#duel h2{color:var(--gold);font:700 29px Georgia,serif}
+#duel p{margin:12px auto 18px}
+#duel button{margin:4px}
+#duel input{width:100%;padding:12px;margin:6px auto 12px;border-radius:8px;color:#24211e;background:var(--paper);font:inherit;border:0}
+#duel label{display:block;text-align:left;font-weight:800}
+#hint{color:var(--gold);border:1px solid #ffd89170;font-size:14px;border-radius:22px;padding:9px 18px}
+#hint:disabled{opacity:.55}
+.gift.eliminated{opacity:.35;filter:grayscale(.7)}
+.gift.right .tag{background:#ccf7d8}
+.gift.wrong .tag{background:#ffe0dc}
+#progress{margin-top:12px}
+#choices{gap:37px 25px}
+.gift{height:clamp(103px,15svh,148px)}
+.bow{filter:drop-shadow(0 3px 1px #35170836)}
+.gift.right .bow,.gift.right:before{animation:unpack .55s both}
+@keyframes unpack{45%{transform:translate(-5px,-26px) rotate(-8deg)}100%{transform:translateY(-8px) rotate(-3deg)}}
+#again{display:block;margin:18px auto;color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+#caption{font-weight:800}
+#progress{flex-wrap:wrap}
+#result-note{font-size:15px}
+[hidden]{display:none!important}
+@media(max-width:540px){#choices{gap:32px 19px}.modebar{margin-top:12px}.gift{height:clamp(100px,14svh,126px)}header{padding-bottom:12px}}
+@media(max-height:740px){#choices{margin:29px 5px 12px}.modebar button{min-height:34px}.gift{height:98px}header{padding-top:8px}#feedback{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){*,:before,:after{animation:none!important;transition:none!important}#confetti{display:none}}
+</style>
+</head>
+<body>
+<canvas aria-hidden="true" id="scene"></canvas>
+<header><a href="../">‹ All games</a><button id="sound" aria-pressed="false">Sound off</button><button id="help">How to play</button></header>
+<main>
+  <p id="date"></p>
+  <h1>The <em>Wrong</em> Present</h1><p style="color:#ffdfaa;font-weight:800;font-size:14px;margin:7px 0">Public beta · Free to play · Still improving</p>
+  <nav class="modebar" aria-label="Game mode">
+    <button id="daily" aria-pressed="true">Daily</button>
+    <button id="party" aria-pressed="false">2 players</button>
+    <button id="practice" aria-pressed="false">Free play</button>
+  </nav>
+  <section id="duel" hidden></section>
+  <section id="game">
+    <div id="progress"></div>
+    <h2 id="question" tabindex="-1"></h2>
+    <div id="choices"></div>
+    <div id="feedback" role="status"></div>
+    <button id="hint">Use my 50/50</button>
+    <button id="next" class="action" hidden>Next round</button>
+  </section>
+  <section id="finish" hidden>
+    <h2 id="score" tabindex="-1"></h2>
+    <p id="caption"></p>
+    <div id="recap"></div>
+    <button id="share" class="action">Share my score</button>
+    <p id="shareStatus" role="status"></p>
+    <p id="result-note"></p><button id="again">Play another set</button>
+  </section>
+</main>
+<div id="confetti" aria-hidden="true"></div><dialog id="rules"><h2>One gift doesn’t fit</h2><p>Read the clue and tap the odd present. You get one pick per round and a point for each correct answer.</p><p>Daily has three puzzles and one 50/50 hint. Free play deals five at a time. In two-player mode, pass the phone after each turn. Both players get the same five clues, one hint each and one point for each correct gift. The answers stay secret until the end.</p><form method="dialog"><button>Got it</button></form></dialog>
+<script>
+const el = id => document.getElementById(id);
+el('help').onclick = () => el('rules').showModal();
+
+// A fixed winter skyline keeps the puzzle area clear on narrow screens.
+function drawScene() {
+  const canvas=el('scene'), ctx=canvas.getContext('2d');
+  const w=innerWidth,h=innerHeight,ratio=Math.min(devicePixelRatio,2);
+  canvas.width=w*ratio;
+  canvas.height=h*ratio;
+  ctx.scale(ratio,ratio);
+  const night=ctx.createLinearGradient(0,0,0,h);
+  night.addColorStop(0,'#092f2e');
+  night.addColorStop(1,'#245446');
+  ctx.fillStyle=night;
+  ctx.fillRect(0,0,w,h);
+  let seed=37;
+  function random(){seed=seed*16807%2147483647;return seed/2147483647}
+  function circle(x,y,r,colour){
+    ctx.fillStyle=colour;
+    ctx.beginPath();
+    ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fill();
+  }
+  for(let i=0;i<w*h/3300;i++){
+    const x=random()*w,y=random()*h;
+    if(Math.abs(x-w/2)>Math.min(w*.42,278))circle(x,y,random()*1.9+.5,'#fff5dc80');
+  }
+  for(let layer=0;layer<2;layer++){
+    for(let i=0;i<30;i++){
+      const x=random()*w;
+      const edge=Math.abs(x-w/2)/(w/2);
+      const size=(.15+random()*.4)*h*edge**3;
+      const base=h+8;
+      ctx.fillStyle=layer?'#0b302d':'#19463e';
+      for(let j=0;j<5;j++){
+        const top=base-size+j*size*.15;
+        const width=size*(.085+j*.034);
+        ctx.beginPath();
+        ctx.moveTo(x,top);
+        ctx.lineTo(x-width,top+.39*size);
+        ctx.lineTo(x+width,top+.39*size);
+        ctx.fill();
+      }
+    }
+  }
+  const span=w<650?w:w/3;
+  const yAt=x=>5+(w<650?19:35)*Math.sin(Math.PI*(x%span)/span);
+  ctx.strokeStyle='#061e1e';
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  for(let x=0;x<=w;x++)ctx.lineTo(x,yAt(x));
+  ctx.stroke();
+  const bulbs=['#ffcb72','#ff8c70','#b8e7ce','#fceac0'];
+  for(let x=14,i=0;x<w;x+=w<650?33:47,i++){
+    const y=yAt(x)+6;
+    ctx.shadowColor=bulbs[i%4];
+    ctx.shadowBlur=14;
+    circle(x,y,4,bulbs[i%4]);
+  }
+  ctx.shadowBlur=0;
+}
+drawScene();
+addEventListener('resize',drawScene);
+</script>
+<script>
+// In each puzzle the first gift is the exception. Shuffle before display.
+const rounds=[
+[
+['Which one isn’t one of Santa’s original eight reindeer?','Rudolph','Dasher','Vixen','Comet','Rudolph joined the story long after the original eight were named.'],
+['Which one isn’t usually hung on a Christmas tree?','Tree skirt','Bauble','Tinsel','Fairy lights','A tree skirt wraps around the base, underneath the branches.'],
+['Which one isn’t a gift in The Twelve Days of Christmas?','Four robins','Five gold rings','Two turtle doves','Three French hens','The fourth gift is four calling birds.'],
+['Which sport features in the Summer Olympics?','Diving','Curling','Ice hockey','Figure skating','Diving is part of the Summer Games.'],
+['Which one doesn’t grow on a tree?','Cranberry','Apple','Pear','Chestnut','Cranberries grow on low trailing vines.'],
+['Which one isn’t a brass instrument?','Clarinet','Trumpet','Trombone','Tuba','A clarinet uses a reed and belongs to the woodwind family.'],
+['Which one isn’t made from snow or ice?','Pine cone','Snowball','Icicle','Snowflake','A pine cone grows on a tree.'],
+['Which one is made from tree bark?','Cinnamon','Clove','Nutmeg','Ginger','Cinnamon sticks are rolled strips of bark. Cloves are flower buds, nutmeg is a seed and ginger is a rhizome.'],
+['Which animal breeds in Antarctica?','Penguin','Polar bear','Arctic fox','Reindeer','Penguins breed in Antarctica. The others live in the Northern Hemisphere.'],
+['Which one isn’t a type of evergreen conifer?','Oak','Pine','Fir','Spruce','An oak is a broadleaf tree that produces acorns.'],
+['Which one doesn’t belong in a string quartet?','Flute','Violin','Cello','Viola','A standard quartet has two violins, one viola and a cello. A flute is a woodwind instrument.'],
+['Which one isn’t a figure skating jump?','Slalom','Axel','Lutz','Salchow','A slalom is a race through gates, usually on skis or a snowboard.']
+],
+[
+['Which word stays the same when you reverse it?','Noon','Snow','Star','Bell','NOON reads the same in both directions.'],
+['Which one can’t follow “snow” to make a familiar winter word?','Candle','Ball','Flake','Man','Snowball, snowflake and snowman each make one word.'],
+['Which word has a silent first letter?','Wreath','Winter','Wish','Window','The W in wreath is silent.'],
+['Which word doesn’t rhyme with sleigh?','Sky','Day','Play','Grey','Sleigh sounds like “slay”. Sky rhymes with high.'],
+['Which one doesn’t hide a number in its spelling?','Snow','Stone','Weight','Often','Stone hides ONE, weight hides EIGHT and often hides TEN.'],
+['Which word has no double letter?','Angel','Holly','Merry','Pudding','Holly has LL, merry has RR and pudding has DD.'],
+['Which gift can’t you spell using the letters in CHRISTMAS?','Scarf','Hat','Mat','Chair','SCARF needs an F, and CHRISTMAS has none.'],
+['Which word doesn’t end with an animal?','Candle','Reindeer','Snowcat','Seahorse','The other endings are deer, cat and horse.'],
+['Which one doesn’t start with the sound of K?','Chimney','Christmas','Carol','Candle','Chimney starts with a “ch” sound.'],
+['Which one has three syllables?','Mistletoe','Snowman','Stocking','Reindeer','Mis-tle-toe has three beats. Each of the others has two.'],
+['Which word can’t you make by rearranging STAR?','Stir','Rats','Tars','Tsar','STIR uses an I instead of an A.'],
+['Which word contains every letter of ICE?','Icicle','Cocoa','Winter','Chill','Only icicle contains an I, a C and an E.']
+],
+[
+['Which present is a different price?','£1.20','Four 25p sweets','Ten 10p sweets','Two 50p sweets','All three bundles cost £1. The other present costs 20p more.'],
+['Which month has fewer days than December?','November','January','July','October','November has 30 days. December and the others have 31.'],
+['Which number can’t be split equally between three elves?','25','12','21','36','With 25 gifts, each elf gets eight and one is left over.'],
+['Which shape won’t roll down a slope on its own curved surface?','Cube','Sphere','Cylinder','Cone','A cube has six flat faces and no curved surface.'],
+['Which one is a different length of time?','90 seconds','One hour','60 minutes','3,600 seconds','90 seconds is just a minute and a half. The other three are an hour.'],
+['Which number isn’t a perfect square?','24','9','16','25','Three, four and five squared give 9, 16 and 25.'],
+['Which gift weighs the most?','1.2 kg','1,000 g','Half a kilo','900 g','1.2 kg is 1,200 grams.'],
+['Which total is impossible with two ordinary dice?','1','2','7','12','The smallest total is two, from a pair of ones.'],
+['Which one is worth less than half?','40%','0.5','2/4','50%','40% is two fifths. The other three all mean one half.'],
+['Which letter isn’t a Roman numeral?','S','X','L','C','X is ten, L is fifty and C is a hundred.'],
+['Which one has a different number of sides?','Hexagon','Square','Rectangle','Rhombus','A hexagon has six sides. The others each have four.'],
+['Which time falls before midday?','11:59 am','12:01 pm','1:00 pm','3:30 pm','11:59 am is one minute before noon.']
+]];
+const dayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'});
+const today=()=>dayFormat.format(new Date());
+let day,deck,progress;
+function edition(date){
+  const number=Math.floor(Date.parse(date+'T00:00Z')/86400000);
+  return rounds.map((pool,index)=>{
+    const [clue,answer,b,c,d,reason]=pool[(number-5+index*5)%pool.length];
+    const choices=[answer,b,c,d];
+    let seed=Math.imul(number+1,2654435761)^Math.imul(index+1,1597334677);
+    for(let i=3;i>0;i--){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const j=Math.floor(seed/4294967296*(i+1));
+      [choices[i],choices[j]]=[choices[j],choices[i]];
+    }
+    return {clue,answer,choices,reason};
+  });
+}
+const storageKey='cureo:wrong-present:v1';
+let mode='daily', match=null, sound=false, audio, bag=[];
+const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function chime(hit){
+  if(!sound||!audio)return;
+  const notes=hit?[523,659,784]:[392,330];
+  notes.forEach((hz,index)=>{
+    const note=audio.createOscillator(),gain=audio.createGain();
+    const t=audio.currentTime+index*.095;
+    note.frequency.value=hz;
+    gain.gain.setValueAtTime(.055,t);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+.4);
+    note.connect(gain);gain.connect(audio.destination);
+    note.start(t);note.stop(t+.41);
+  });
+}
+el('sound').onclick=()=>{
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio){el('sound').textContent='No audio';return;}
+  audio??=new Audio();
+  sound=!sound;
+  el('sound').textContent=sound?'Sound on':'Sound off';
+  el('sound').setAttribute('aria-pressed',String(sound));
+  if(sound){audio.resume();chime(true);}
+};
+function celebrate(){
+  if(reduced)return;
+  const box=el('confetti');
+  box.replaceChildren();
+  for(let i=0;i<38;i++){
+    const strip=document.createElement('i');
+    strip.style.cssText='left:'+Math.random()*100+'%;background:'+['#ffcc6d','#f38376','#c8ebde'][i%3]+';animation-delay:'+Math.random()*.4+'s';
+    box.append(strip);
+  }
+  setTimeout(()=>box.replaceChildren(),2100);
+}
+function shuffle(items){
+  const copy=items.slice();
+  for(let i=copy.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [copy[i],copy[j]]=[copy[j],copy[i]];
+  }
+  return copy;
+}
+function deal(){
+  const blocked=new Set(edition(today()).map(q=>q.clue));
+  const set=[];
+  while(set.length<5){
+    if(!bag.length)bag=shuffle(rounds.flat());
+    const [clue,answer,b,c,d,reason]=bag.pop();
+    if(blocked.has(clue))continue;
+    blocked.add(clue);
+    set.push({clue,answer,choices:shuffle([answer,b,c,d]),reason});
+  }
+  return set;
+}
+function switchMode(next){
+  mode=next;
+  for(const id of ['daily','party','practice'])el(id).setAttribute('aria-pressed',String(next===id));
+  el('duel').hidden=true;
+  el('shareStatus').textContent='';
+  if(next==='daily')return start();
+  day=today();
+  progress={day,picks:[],round:0};
+  if(next==='party')return partySetup();
+  deck=deal();
+  render();
+}
+function cover(){
+  el('game').hidden=el('finish').hidden=true;
+  el('duel').hidden=false;
+}
+function partySetup(){
+  if(match){deck=match.deck;return passPhone();}
+  cover();
+  el('duel').innerHTML='<h2>Pass the parcel</h2><p>Two players, five secret picks each. Swap the phone after each turn.</p><form><label>Player one<input maxlength="16" placeholder="Player 1"></label><label>Player two<input maxlength="16" placeholder="Player 2"></label><button class="action">Start the match</button></form>';
+  el('duel').querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    const names=Array.from(el('duel').querySelectorAll('input'),(input,i)=>input.value.trim()||'Player '+(i+1));
+    deck=deal();
+    match={deck,names,turn:0,players:names.map(()=>({round:0,picks:[]}))};
+    passPhone();
+  };
+}
+function passPhone(){
+  cover();
+  const player=match.turn%2;
+  progress=match.players[player];
+  el('duel').innerHTML='<h2></h2><p>Round '+(progress.round+1)+' of 5. Keep your pick secret until the final reveal.</p><button class="action">I’m ready</button>';
+  el('duel').querySelector('h2').textContent='Pass to '+match.names[player];
+  el('duel').querySelector('button').onclick=()=>{el('duel').hidden=true;render();};
+}
+function picked(name){
+  progress.picks.push(name);
+  if(mode==='party'){
+    progress.round++;
+    match.turn++;
+    if(match.turn<10)return passPhone();
+    return partyResults();
+  }
+  const hit=name===deck[progress.round].answer;
+  save();
+  chime(hit);
+  if(hit)celebrate();
+  el('next').focus({preventScroll:true});
+  el('next').scrollIntoView({block:'nearest'});
+}
+function partyResults(){
+  const scores=match.players.map(p=>p.picks.filter((name,i)=>name===deck[i].answer).length);
+  el('game').hidden=true;
+  el('finish').hidden=false;
+  el('score').textContent=scores.join(' – ');
+  el('caption').textContent=scores[0]===scores[1]?'A Christmas draw!':match.names[scores[0]>scores[1]?0:1]+' wins!';
+  el('recap').replaceChildren();
+  deck.forEach((p,i)=>{
+    const row=document.createElement('p'), title=document.createElement('strong');
+    title.textContent=p.answer+' — '+match.names.map((n,j)=>n+': '+match.players[j].picks[i]).join(' / ');
+    row.append(title,p.reason);
+    el('recap').append(row);
+  });
+  el('share').hidden=true;
+  el('result-note').textContent=match.names.join(' vs ');
+  el('again').textContent='Play a rematch';
+  match=null;
+  celebrate();chime(true);
+}
+for(const id of ['daily','party','practice'])el(id).onclick=()=>{if(mode!==id)switchMode(id);};
+el('again').onclick=()=>switchMode(mode==='party'?'party':'practice');
+el('hint').onclick=()=>{
+  if(progress.hint||progress.picks.length>progress.round)return;
+  const q=deck[progress.round];
+  progress.hint={round:progress.round,removed:shuffle(q.choices.filter(x=>x!==q.answer)).slice(0,2)};
+  save();
+};
+function start(){
+  day=today();
+  deck=edition(day);
+  progress={day,picks:[],round:0};
+  try{
+    const saved=JSON.parse(localStorage.getItem(storageKey));
+    if(saved?.day===day&&Number.isInteger(saved.round)&&saved.round>=0&&saved.round<=3&&
+       Array.isArray(saved.picks)&&[saved.round,saved.round+1].includes(saved.picks.length)&&
+       saved.picks.every((pick,i)=>deck[i]?.choices.includes(pick)))progress=saved;
+  }catch{}
+  el('date').textContent='Cureo  /  '+new Date(day+'T12:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'Europe/London'});
+  el('shareStatus').textContent='';
+  render();
+}
+function save(){
+  if(mode==='daily')try{localStorage.setItem(storageKey,JSON.stringify(progress))}catch{}
+  render();
+}
+function correct(i){return progress.picks[i]===deck[i].answer}
+function render(){
+  const i=progress.round;
+  const length=deck.length;
+  el('game').hidden=i===length;
+  el('finish').hidden=i!==length;
+  if(i===length){
+    const total=deck.filter((_,n)=>correct(n)).length;
+    el('score').textContent=total+' / '+length;
+    el('share').hidden=false;
+    el('again').textContent=mode==='daily'?'Keep playing in free play':'Deal five more';
+    el('caption').textContent=total===length?'Perfect delivery!':total===length-1?'Almost a perfect delivery!':total?'You saved '+total+' deliveries!':'Fancy another go?';
+    el('result-note').textContent=mode==='daily'?'New presents at midnight UK time.':'Your daily result is saved separately.';
+    el('recap').replaceChildren();
+    deck.forEach((p,n)=>{
+      const row=document.createElement('p');
+      const title=document.createElement('strong');
+      title.textContent=(correct(n)?'Correct':'Missed')+' — '+p.answer;
+      row.append(title,p.reason);
+      el('recap').append(row);
+    });
+    return;
+  }
+  const puzzle=deck[i],pick=progress.picks[i];
+  el('progress').textContent=(mode==='party'?match.names[match.turn%2]+' • ':'')+'Round '+(i+1)+' of '+length;
+  deck.forEach((_,n)=>{
+    const mark=document.createElement('i');
+    mark.className=progress.picks[n]?(correct(n)?'hit':'miss'):n===i?'here':'';
+    el('progress').append(mark);
+  });
+  el('question').textContent=puzzle.clue;
+  el('choices').replaceChildren();
+  puzzle.choices.forEach((name,n)=>{
+    const gift=document.createElement('button');
+    gift.className='gift';
+    const gone=progress.hint?.round===i&&progress.hint.removed.includes(name);
+    gift.disabled=Boolean(pick||gone);
+    if(gone)gift.classList.add('eliminated');
+    const label=String.fromCharCode(65+n);
+    gift.innerHTML='<span class="bow" aria-hidden="true"></span><span class="tag"><span class="letter"></span></span>';
+    gift.querySelector('.letter').textContent=label;
+    gift.querySelector('.tag').append(name);
+    if(pick&&name===puzzle.answer)gift.classList.add('right','opened');
+    if(pick===name&&!correct(i))gift.classList.add('wrong');
+    gift.onclick=()=>{
+      if(mode==='daily'&&day!==today())return start();
+      if(progress.picks.length!==i||gone)return;
+      picked(name);
+    };
+    el('choices').append(gift);
+  });
+  el('feedback').replaceChildren();
+  if(pick){
+    const title=document.createElement('strong');
+    title.textContent=correct(i)?'You got it! '+puzzle.answer:'It was '+puzzle.answer+'.';
+    el('feedback').append(title,puzzle.reason);
+  }else el('feedback').textContent='Tap the odd one out.';
+  el('hint').hidden=Boolean(pick);
+  el('hint').disabled=Boolean(progress.hint);
+  el('hint').textContent=progress.hint?'50/50 used':'Use my 50/50';
+  el('next').hidden=!pick;
+  el('next').textContent=i===length-1?'See my score':'Next round';
+}
+el('next').onclick=()=>{
+  if(mode==='daily'&&day!==today())return start();
+  if(progress.round>=progress.picks.length)return;
+  progress.round++;
+  save();
+  el(progress.round===deck.length?'score':'question').focus();
+};
+el('share').onclick=async()=>{
+  const result=deck.map((_,i)=>correct(i)?'🟩':'⬜').join('');
+  const message='Cureo • The Wrong Present • '+(mode==='daily'?day:'Free play')+'\n'+result+'  '+el('score').textContent+'\nCan you beat me?';
+  const url=location.protocol==='https:'?location.href.split('?')[0].split('#')[0]:'';
+  try{
+    if(navigator.share)await navigator.share({text:message,...(url?{url}:{})});
+    else{
+      await navigator.clipboard.writeText(message+'\n'+url);
+      el('shareStatus').textContent='Score copied!';
+    }
+  }catch(error){
+    if(error.name!=='AbortError')el('shareStatus').textContent=message+' '+url;
+  }
+};
+start();
+setInterval(()=>{if(mode==='daily'&&day!==today())start()},15000);
+</script>
+</body>
+</html>
