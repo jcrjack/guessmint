@@ -122,7 +122,9 @@ export class MarketDay {
     if(req.method==='POST')return json(result);
     const reports=company.years.filter(y=>Date.parse(y.end)+90*dayMS<=Date.parse(dates[stockRevealIndex]));
     const clue=company.clueDate<=dates[stockRevealIndex]?{
-      reports,event:company.event,url:company.url,plan:company.plan,planSource:company.planSource
+      reports,
+      checkpoints:[23,35].map(index=>({index,low:Math.floor(actual[index]/10)*10})),
+      event:company.event,url:company.url,plan:company.plan,planSource:company.planSource
     }:null;
     return json({available:true,challenge:{id,symbol,name:company.name,round,kind:'stock',dates,visible,result,clue}});
   }
