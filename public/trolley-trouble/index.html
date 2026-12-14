@@ -744,7 +744,7 @@ body[data-page=shop] #basketOpen{background:#244551;color:#f6efda;border:1px sol
 </aside><div class="screen"><span id="edgeLabel" aria-hidden="true"></span><p id="inputCue" class="input-cue" aria-hidden="true" hidden></p><canvas id="arena" tabindex="0" width="460" height="414" aria-label="Arena. Tap a direction to boost, or use the arrow keys to steer and Space to boost.">Canvas is needed to play.</canvas>
 <div id="bossBar" hidden><strong id="bossLabel"></strong><span id="bossTaunt"></span><progress id="bossArmour" max="4" value="0" aria-label="Boss armour plates"></progress></div><div class="curtain" id="curtain"><div class="modal" id="tillPaper"><span class="titleMark" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none"><path d="M6 10h6l4 22h22l5-16H14m10 3v10m8-10v10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="39" r="3" fill="currentColor"/><circle cx="35" cy="39" r="3" fill="currentColor"/></svg></span><p class="eyebrow" id="tag">SHIFT 01</p><h2 id="heading">Fruit Aisle</h2><p id="blurb">Knock one trolley off the floor. Tap where you want to boost.</p><p id="controlPrompt" class="micro-controls">Tap to boost <span></span> Drag to steer</p><div class="receipt" id="receipt" hidden><div><span id="rcKOLabel">Knockouts</span><strong id="rcKO">0</strong></div><div><span id="rcWaveLabel">Wave reached</span><strong id="rcWave">1</strong></div><div><span id="rcBestLabel">Personal best</span><strong id="rcBest">0</strong></div><div><span>Till total</span><strong id="rcCash">£0.00</strong></div><div class="barcode" aria-hidden="true"></div></div><ol id="openingPath" aria-label="First three shifts" hidden></ol><p id="runNote" hidden></p><div class="shift-actions"><button class="primary" type="button" id="nextShift" hidden>Next shift</button><button class="primary" type="button" id="start">Play now</button><button class="quiet" type="button" id="shiftOpen" aria-haspopup="dialog">Select level</button><button class="quiet" type="button" id="retryShift" hidden>Restart</button><button class="quiet" type="button" id="leaveArena" hidden>Back to title</button><button class="quiet" type="button" id="ghostToggle" aria-pressed="true" hidden>Ghost on</button><button class="quiet" type="button" id="shareResult" hidden>Share my result</button><button class="quiet" type="button" id="captureResult" hidden>Save screenshot</button><span id="shareNotice" role="status"></span></div></div></div></div></div>
 </section>
-<div class="play-note"><p id="powerHint">Buy food on the left. Tap it to use it.</p><p id="desktopKeys">WASD to steer · Space to boost · 1–8 for food</p></div>
+<div class="play-note"><p id="powerHint">Buy food on the left. Tap it to use it.</p><p id="desktopKeys">WASD to steer · Space to boost · 1–8 buy · Shift+1–8 use</p></div>
 <p id="notice" class="sr" role="status"></p>
 </section></main>
 <dialog id="shiftDialog" aria-labelledby="shiftTitle">
@@ -1540,14 +1540,15 @@ function powerDisplay(){
   stockSignature=sig;
   $("arcadeWallet").textContent=inventory.cash(wallet);
   const dock=$("powerDock"),focus=document.activeElement?.dataset?.foodKey;
-  dock.innerHTML=shelfOrder.map(t=>{
+  dock.innerHTML=shelfOrder.map((t,i)=>{
     const q=quickItems[t],p=inventory.products[q],label=inventory.specs[t].name,desc=inventory.specs[t].desc,active=game.buff[t]>0,price=inventory.cash(p[2]);
     const stocked=Object.keys(allStock).filter(id=>inventory.products[id][1]===t);
     const shelf=stocked.length?stocked.map(id=>{
       const name=inventory.products[id][0], count=allStock[id];
       return '<button type="button" class="food-token" data-use="'+id+'" data-food-key="use-'+id+'" title="'+desc+'" aria-label="Use '+name+' ('+label+')"'+(!status||active?' disabled':'')+'>'+icon(id)+'<small>'+name+' ×'+count+'</small></button>';
     }).join(""):'<div class="food-token food-empty" title="'+desc+'">'+icon(q)+'<small>'+p[0]+'</small></div>';
-    return '<div class="food-slot"><div class="shelf-items">'+shelf+'</div><button type="button" class="food-buy" data-buy-food="'+q+'" data-food-key="buy-'+q+'" aria-label="Buy '+p[0]+' for '+price+'" title="'+desc+'"'+(!status||practice||wallet<p[2]?' disabled':'')+'>Buy '+price+'</button></div>';
+    const key=i+1;
+    return '<div class="food-slot"><div class="shelf-items">'+shelf+'</div><button type="button" class="food-buy" data-buy-food="'+q+'" data-food-key="buy-'+q+'" aria-keyshortcuts="'+key+'" aria-label="Buy '+p[0]+' for '+price+'" title="'+desc+' · '+key+' to buy, Shift+'+key+' to use"'+(!status||practice||wallet<p[2]?' disabled':'')+'><span aria-hidden="true" class="food-buy-key">'+key+' · </span>'+price+'</button></div>';
   }).join("");
   if(focus)dock.querySelector('[data-food-key="'+focus+'"]:enabled')?.focus({preventScroll:true});
  }
@@ -1569,14 +1570,19 @@ function usePower(type,id=stocks[type]?.id){
  signs.push({x:CX,y:CY-77,text:inventory.specs[type].name.toUpperCase()+"!",color:"#206849",size:21,t:.8});powerDisplay();
  cv.focus({preventScroll:true});
 }
-$("powerDock").addEventListener("click",e=>{
- const b=e.target.closest("button");if(!b||mode!=="play"||runType!=="campaign"||game.out||game.between>0)return;
- if(b.dataset.use){usePower(inventory.products[b.dataset.use][1],b.dataset.use);return;}
- const id=b.dataset.buyFood;if(!id||practice)return;
- const bought=inventory.purchase([{id,q:1}]);if(!bought.ok)return;
+function buyPower(id,shortcut=false){
+ if(!id||!isActive()||runType!=="campaign"||game.between>0||practice)return;
+ const bought=inventory.purchase([{id,q:1}]);
+ if(!bought.ok&&bought.reason!=="funds")return;
  powerMsgUntil=game.t+2.6;
- const msg=inventory.products[id][0]+" stocked. Tap it on the shelf to use it.";
+ const name=inventory.products[id][0];
+ const msg=bought.ok?name+" stocked. "+(shortcut?"Use Shift+"+(shelfOrder.indexOf(inventory.products[id][1])+1)+".":"Tap it on the shelf to use it."):name+": need "+inventory.cash(bought.short)+" more.";
  $("powerHint").textContent=msg;$("notice").textContent=msg;
+}
+$("powerDock").addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b||b.disabled||!isActive())return;
+ if(b.dataset.use){usePower(inventory.products[b.dataset.use][1],b.dataset.use);return;}
+ buyPower(b.dataset.buyFood);
 });
 document.addEventListener("tt:stock",refreshStock);
 function board(){
@@ -2727,12 +2733,21 @@ cv.addEventListener("lostpointercapture",abortTouch);
 cv.addEventListener("pointerleave",()=>{aim=null});
 window.addEventListener("keydown",e=>{
  const target=e.target,k=e.key.toLowerCase();
- if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||target?.closest?.("input,textarea,select,[contenteditable=true],dialog"))return;
+ if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||target?.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false]),dialog"))return;
  if(k==="r"&&!e.repeat&&mode==="done"&&!game.won&&document.body.dataset.page==="arcade"&&!document.querySelector("dialog[open]")){
   e.preventDefault();start();return;
  }
  if(!isActive())return;
  if(k==="escape"){e.preventDefault();pause();return;}
+ const digit=/^Digit([1-8])$/.exec(e.code)?.[1]||(/^[1-8]$/.test(k)?k:null);
+ if(digit){
+  e.preventDefault();
+  if(!e.repeat){
+   const type=shelfOrder[Number(digit)-1];lastInput="keys";
+   if(e.shiftKey)usePower(type);else buyPower(quickItems[type],true);
+  }
+  return;
+ }
  if(target?.closest?.("button,a"))return;
  if(["a","d","w","s","arrowleft","arrowright","arrowup","arrowdown"].includes(k)){lastInput="keys";keys.add(k);e.preventDefault();}
  if(k===" "){lastInput="keys";e.preventDefault();if(!e.repeat){
@@ -2740,7 +2755,6 @@ window.addEventListener("keydown",e=>{
   if(!x&&!v&&!firstDash&&selected?.id==="produce"&&f)P.launch(game,f.x,f.y);
   else P.launch(game,y.x+80*(x||v?x:Math.cos(y.a)),y.y+80*(x||v?v:Math.sin(y.a)));
  }}
- if(!e.repeat&&/^[1-8]$/.test(k)){e.preventDefault();usePower(powerTypes[Number(k)-1]);}
 });
 window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
 window.addEventListener("blur",()=>{clearInput();pause();});
