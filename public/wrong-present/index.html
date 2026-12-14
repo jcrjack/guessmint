@@ -399,8 +399,8 @@ function drawQuestion(index, pool, blocked){
 function deal(){
   const blocked=new Set(edition(today()).map(q=>q.clue));
   const kinds=shuffle([0,1,2]);
-  // One warm-up, then three full rotations across the three themes.
-  return [drawQuestion(3,rounds.flat(),blocked),
+  // Open with a deduction or multi-step puzzle, never a legacy warm-up.
+  return [drawQuestion(3,[...challengeRounds[1].slice(4),...challengeRounds[2].slice(4)],blocked),
     ...Array.from({length:roundsPerGame-1},(_,n)=>kinds[n%kinds.length])
       .map(index=>drawQuestion(index,challengeRounds[index],blocked))];
 }
