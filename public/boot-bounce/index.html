@@ -100,6 +100,7 @@ try{const q=JSON.parse(localStorage.getItem(saveKey));if(q && Array.isArray(q.ge
 const save=()=>{try{localStorage.setItem(saveKey,JSON.stringify(state));}catch{}};
 const current=()=>pitch.reduce((out,item,i)=>state.points>=item.gate?i:out,0);
 const fmt=x=>number.format(x);
+const kickCooldown=650; // Let the shot reach the goal before another kick replaces its animation.
 let pos=.13, timingStart=performance.now(), lastKick=-Infinity, round=null;
 const buyButtons=kits.map((kit,i)=>{
   const b=document.createElement('button');
@@ -146,7 +147,7 @@ function needleAt(now){
   return 1-Math.abs((elapsed*pitch[current()].speed+.13)%2-1);
 }
 function kick(now=performance.now()){
-  if(now-lastKick<410)return;
+  if(now-lastKick<kickCooldown)return;
   const before=current(), completed=state.points>=finishTarget, value=needleAt(now), distance=Math.abs(value-.5);
   const bang=!state.steady&&distance<=.04, hit=state.steady||distance<=half();
   state.combo=hit?Math.min(999,state.combo+1):0;
@@ -158,7 +159,7 @@ function kick(now=performance.now()){
   by('status').textContent=(bang?'Goal! Top bins!':hit?'Goal!':'Wide of the post!')+' +'+points+' pts, +'+coins+' coins.'+
     (unlocked?' New ground: '+pitch[current()].name+'.':!completed&&state.points>=finishTarget?' Tour complete!':'');
   save();sync();by('kick').setAttribute('aria-disabled','true');
-  setTimeout(()=>by('kick').setAttribute('aria-disabled','false'),410);
+  setTimeout(()=>by('kick').setAttribute('aria-disabled','false'),kickCooldown);
 }
 by('kick').addEventListener('click',()=>kick());
 canvas.addEventListener('click',()=>kick());
