@@ -274,3 +274,11 @@ input::placeholder{color:#74695a}
 #stock-game .stock-legend{font-size:.9rem}
 @media(max-width:500px){.present-link{width:100%}.sg-tools button{flex:1 1 auto;padding:10px 9px}.sg-picks{gap:5px}#stock-game .sg-file{padding:11px 12px}}
 .sg-picks button:disabled{opacity:.52;cursor:default}
+
+/* Arcade shelf: decorative grocer detail, separate from the playable cards. */
+.arcade-storefront{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,348px);align-items:center;min-height:122px;margin:0 0 12px;overflow:hidden;border:1px solid var(--line);border-radius:11px;background:repeating-linear-gradient(0deg,transparent 0 26px,#ad92783b 26px 27px,transparent 27px 28px),var(--shade);color:var(--text);pointer-events:none}
+.arcade-market-sign{margin:12px clamp(14px,3vw,30px);padding:8px 0;border-top:1px solid #9d8d76;border-bottom:1px solid #9d8d76;justify-self:start;line-height:1.05}
+.arcade-market-sign span{display:block;margin-bottom:5px;font:700 .66rem/1.15 ui-monospace,monospace;letter-spacing:.16em;color:#365d43}
+.arcade-market-sign strong{display:block;font:800 clamp(1.05rem,3vw,2rem)/1.03 var(--font);letter-spacing:-.04em}
+.arcade-market-art{display:block;justify-self:end;width:100%;height:auto;align-self:end;max-height:124px}
+@media(max-width:520px){.arcade-storefront{grid-template-columns:minmax(92px,1fr) minmax(0,1.85fr);min-height:84px}.arcade-market-sign{margin:10px 0 10px 12px}.arcade-market-art{min-width:0}}

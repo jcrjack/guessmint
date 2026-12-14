@@ -392,6 +392,30 @@ function gamesContent(day,streak) {
       <div class="friends-card"><div><h3>General Knowledge</h3><p>Create a private lobby and send your friends the room code.</p></div>
       <button class="secondary" data-page="multi">Play with friends</button></div></section>
     <section class="games-section" aria-labelledby="arcade-section"><h2 id="arcade-section">Arcade</h2>
+      <div class="arcade-storefront" aria-hidden="true">
+        <div class="arcade-market-sign"><span>01 · ARCADE</span><strong>Cureo Market</strong></div>
+        <svg viewBox="0 0 348 128" class="arcade-market-art" fill="none" focusable="false">
+          <path d="M16 113h316" stroke="#a9967e" stroke-linecap="round" stroke-dasharray="10 5"/>
+          <path d="M34 113V45h279v68H34Z" fill="#cfad82" stroke="#42352a" stroke-width="2"/>
+          <path d="M46 53h93v48H46zM207 53h94v48h-94z" fill="#fff3d8" stroke="#42352a" stroke-width="2"/>
+          <path d="M149 53h48v60h-48z" fill="#335844" stroke="#42352a" stroke-width="2"/>
+          <path d="M156 59h34v36h-34z" fill="#a0b8a5" stroke="#42352a" stroke-width="2"/>
+          <path d="m159 84 14-21m-9 25 7-10" stroke="#e8efdf" stroke-linecap="round"/>
+          <path d="M184 101h5" stroke="#f2d6a0" stroke-width="2" stroke-linecap="round"/>
+          <path d="M48 76h89m-89 17h89m72-17h90m-90 17h90" stroke="#8e684b" stroke-width="2"/>
+          <path d="M53 74v-12h8v12m4 0V59h10v15m5 0v-9h7v9m5 0V59h8v15m6 0V62h10v12m6 0v-9h10v9" fill="#b96e46" stroke="#845b3c" stroke-width="1.4"/>
+          <path d="M54 82h14v9H54zm19-2h13v11H73zm19 4h15v7H92zm21-2h16v9h-16z" fill="#7b9877"/>
+          <path d="M213 66h13v8h-13zm17-6h10v14h-10zm15 4h8v10h-8zm13-5h10v15h-10zm15 2h11v13h-11zm15 5h8v8h-8z" fill="#739479"/>
+          <path d="M214 84h14v7h-14zm19-3h12v10h-12zm17 1h15v9h-15zm20-2h10v11h-10zm15 4h10v7h-10z" fill="#b96e46"/>
+          <path d="M52 13h243l22 26v10H30V39l22-26Z" fill="#f4deb5" stroke="#42352a" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M52 14h25L63 39v9H31v-9l21-25Zm51 0h25l-6 25v9H92v-9l11-25Zm50 0h26v34h-29v-9l3-25Zm51 0h25l8 25v9h-29v-9l-4-25Zm51 0h25l17 25v9h-30v-9l-12-25Z" fill="#4b7457"/>
+          <path d="M31 39h285" stroke="#42352a" stroke-opacity=".45"/>
+          <path d="M25 103h42v12H25zM277 103h49v12h-49z" fill="#a4754c" stroke="#42352a" stroke-width="1.6"/>
+          <path d="M29 102c0-7 8-7 9 0m2 0c0-8 9-8 9 0m2 0c0-6 8-6 9 0" fill="#a74731" stroke="#903f28" stroke-width="1.2"/>
+          <path d="M282 102c1-7 8-9 9 0m2 0c0-8 9-9 10 0m1 0c2-7 9-8 11 0" fill="#ce8748" stroke="#946536" stroke-width="1.2"/>
+          <path d="M145 114h56" stroke="#723e2f" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      </div>
       <div class="friends-card"><div><h3>Trolley Trouble: Night Shift <span class="beta-tag">Beta</span></h3><p>Play the Daily Shift for free. Knock rival trolleys out of the aisle and use food for power-ups.</p></div>
       <a class="secondary" href="/trolley-trouble/" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Play Trolley Trouble</a></div>
       <div class="friends-card" style="margin-top:12px"><div><h3>Jiggle World Tour <span class="beta-tag">Beta</span></h3><p>Play through seven worlds and unlock new hands and gloves along the way.</p></div>
